@@ -1,0 +1,61 @@
+resources:
+  jobs:
+#    market_bronze_ingestion:
+#      name: market-bronze-ingestion-${bundle.target}
+
+#      tasks:
+#        - task_key: bronze_ingestion
+#          new_cluster:
+#            spark_version: 15.4.x-scala2.12
+#            node_type_id: Standard_DS3_v2
+#            num_workers: 0
+#            data_security_mode: "USER_ISOLATION"
+#            spark_conf:
+#              spark.databricks.cluster.profile: "singleNode"
+#              spark.master: "local[*]"
+#            custom_tags:
+#              ResourceClass: "SingleNode"
+
+#          python_wheel_task:
+#            package_name: market_data_project
+#            entry_point: run_jobs
+#            named_parameters:
+#              catalog: ${var.catalog}
+#              schema: ${var.schema}
+#              table: ${var.table}
+#              ticker: ${var.ticker}
+
+#          libraries:
+#            - whl: ../dist/*.whl
+
+
+    bronze_and_silver_processing:
+      name: Bronze and Silver Processing - ${bundle.target}
+      schedule:
+        quartz_cron_expression: "0 0/15 9-21 ? * MON-FRI"
+        timezone_id: "Europe/London"
+      tasks:
+        - task_key: test_task
+          python_wheel_task:
+            package_name: market_data_project
+            entry_point: run_jobs
+            named_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              table: ${var.table}
+              ticker: ${var.ticker}
+          libraries:
+            - whl: ../dist/*.whl
+          job_cluster_key: "job_cluster"
+      job_clusters:
+        - job_cluster_key: "job_cluster"
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: "Standard_DS3_v2"
+            num_workers: 0
+            data_security_mode: "USER_ISOLATION"
+            spark_conf:
+              spark.databricks.cluster.profile: "singleNode"
+              spark.master: "local[*]"
+            custom_tags:
+              ResourceClass: "SingleNode"

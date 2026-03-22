@@ -1,0 +1,3 @@
+catalog: prod_prices_project
+schema: bronze
+table: stock_market_data

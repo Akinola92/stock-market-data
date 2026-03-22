@@ -1,0 +1,2 @@
+[console_scripts]
+run_jobs = market_data_project.pipelines.run_jobs:main

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "market_data_project"
+version = "0.1.0"
+description = "Databricks market data ingestion project"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.31.0",
+  "numpy>=1.23,<2",
+  "pandas>=2.0.0,<2.3",
+  "pyyaml>=6.0.1"
+]
+
+[project.optional-dependencies]
+dev = [
+  "build>=1.0.0"
+]
+
+[project.scripts]
+run_jobs = "market_data_project.pipelines.run_jobs:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

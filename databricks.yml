@@ -1,0 +1,49 @@
+bundle:
+  name: market-data-project
+
+include:
+  - resources/*.yml
+
+artifacts:
+  default:
+    type: whl
+    build: python -m build --wheel
+    path: .
+
+variables:
+  ticker:
+    default: AAPL
+  catalog:
+    default: prices_project
+  schema:
+    default: bronze
+  table:
+    default: stock_market_data
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://adb-1782205988172340.0.azuredatabricks.net
+      root_path: /Workspace/Users/admin@anderson481.onmicrosoft.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: prices_project
+      schema: bronze
+      table: stock_market_data
+
+  uat:
+    workspace:
+      host: https://adb-1782205988172340.0.azuredatabricks.net
+    variables:
+      catalog: prices_project
+      schema: bronze
+      table: stock_market_data
+
+  prod:
+    workspace:
+      host: https://adb-1782205988172340.0.azuredatabricks.net
+      root_path: /Workspace/Users/admin@anderson481.onmicrosoft.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: prices_project
+      schema: bronze
+      table: stock_market_data
