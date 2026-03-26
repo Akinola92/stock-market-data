@@ -98,8 +98,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Databricks CLI
-        run: pip install databricks-cli databricks-sdk
+      - name: Install Databricks CLI (new CLI)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+          databricks --version  # confirm correct version is installed
 
       - name: Download built wheel
         uses: actions/download-artifact@v4
@@ -119,10 +121,10 @@ jobs:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
-        run: |
-          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME }} \
-            --refresh-interval-secs 10 \
-            --timeout-secs 1800  # 30 min timeout — adjust as needed
+#        run: |
+#          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME }} \
+#            --refresh-interval-secs 10 \
+#            --timeout-secs 1800  # 30 min timeout — adjust as needed
 
   # ─────────────────────────────────────────────
   # JOB 4: Deploy & run in PROD (auto after DEV)
@@ -142,8 +144,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Databricks CLI
-        run: pip install databricks-cli databricks-sdk
+      - name: Install Databricks CLI (new CLI)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+          databricks --version  # confirm correct version is installed
 
       - name: Download built wheel
         uses: actions/download-artifact@v4
@@ -167,9 +171,9 @@ jobs:
 
       - name: Run job in PROD
         env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
-          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
-          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
+#          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
+#          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
+#          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
         run: |
           databricks bundle run --target prod ${{ vars.DATABRICKS_JOB_NAME }} \
             --refresh-interval-secs 10 \
