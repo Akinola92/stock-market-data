@@ -116,11 +116,11 @@ jobs:
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: databricks bundle deploy --target dev
 
-      - name: Run job in DEV
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
-          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
-          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+#      - name: Run job in DEV
+#        env:
+#          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+#          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+#          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
 #        run: |
 #          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME }} \
 #            --refresh-interval-secs 10 \
@@ -169,12 +169,12 @@ jobs:
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
         run: databricks bundle deploy --target prod
 
-      - name: Run job in PROD
-        env:
+#      - name: Run job in PROD
+#        env:
 #          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
 #          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
 #          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
-        run: |
-          databricks bundle run --target prod ${{ vars.DATABRICKS_JOB_NAME }} \
-            --refresh-interval-secs 10 \
-            --timeout-secs 1800
+#       run: |
+#          databricks bundle run --target prod ${{ vars.DATABRICKS_JOB_NAME }} \
+#            --refresh-interval-secs 10 \
+#            --timeout-secs 1800
