@@ -110,12 +110,15 @@ jobs:
           name: python-wheel
           path: dist/
 
+      - name: Install build dependencies
+        run: pip install build
+
       - name: Deploy to DEV
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
-        run: databricks bundle deploy --target dev --no-build
+        run: databricks bundle deploy --target dev
 
 #      - name: Run job in DEV
 #        env:
@@ -163,12 +166,15 @@ jobs:
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
         run: databricks bundle validate --target prod
 
+      - name: Install build dependencies
+        run: pip install build
+
       - name: Deploy to PROD
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
-        run: databricks bundle deploy --target prod --no-build
+        run: databricks bundle deploy --target prod
 
 #      - name: Run job in PROD
 #        env:
