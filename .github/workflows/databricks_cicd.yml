@@ -131,12 +131,43 @@ jobs:
 #            --timeout-secs 1800  # 30 min timeout — adjust as needed
 
   # ─────────────────────────────────────────────
-  # JOB 4: Deploy & run in PROD (auto after DEV)
+  # JOB 4: Psh DEV changes to PROD branch (auto after DEV success)
   # ─────────────────────────────────────────────
+
+
+  push_to_prod_branch:
+    name: Push DEV to PROD Branch
+    runs-on: ubuntu-latest
+    needs: validate  # only runs if validate passes
+    environment: dev
+
+    steps:
+
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Push dev to prod branch
+        run: |
+          git fetch origin
+          git checkout prod || git checkout -b prod
+          git merge origin/dev --ff-only
+          git push origin prod
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
+
+
+    # ─────────────────────────────────────────────
+    # JOB 5: Deploy & run in PROD (auto after DEV)
+    # ─────────────────────────────────────────────
   deploy_prod:
     name: Deploy & Run in PROD
     runs-on: ubuntu-latest
-    needs: deploy_dev  # automatically triggers once DEV job succeeds
+    needs: push_to_prod_branch  # automatically triggers once DEV job succeeds
     environment: prod
 
     steps:
