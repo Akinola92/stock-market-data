@@ -1,5 +1,6 @@
 import market_data_project.pipelines.bronze_ingestion as bronze_ingestion
 import market_data_project.pipelines.silver_processing as silver_processing
+import market_data_project.pipelines.gold_modelling as gold_modelling
 
 
 
@@ -11,7 +12,9 @@ def main():
     print("Starting Silver Processing Pipeline...")
     silver_processing.main()
     print("Silver Processing Pipeline completed successfully.")
-
+    print("Starting Gold Processing Pipeline...")
+    gold_modelling.main()
+    print("Gold Processing Pipeline completed successfully.")
 
 
 

@@ -9,9 +9,11 @@ src/market_data_project.egg-info/requires.txt
 src/market_data_project.egg-info/top_level.txt
 src/market_data_project/pipelines/__init__.py
 src/market_data_project/pipelines/bronze_ingestion.py
+src/market_data_project/pipelines/gold_modelling.py
 src/market_data_project/pipelines/run_jobs.py
 src/market_data_project/pipelines/silver_processing.py
 src/market_data_project/transforms/__init__.py
 src/market_data_project/transforms/bronze_transformations.py
+src/market_data_project/transforms/gold_transformations.py
 src/market_data_project/transforms/silver_transformations.py
 tests/test_config.py

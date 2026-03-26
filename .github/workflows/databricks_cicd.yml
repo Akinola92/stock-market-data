@@ -1,0 +1,174 @@
+name: Databricks CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - dev  # triggers on push to dev branch only
+  workflow_dispatch: # allows manual trigger if needed
+
+jobs:
+  # ─────────────────────────────────────────────
+  # JOB 1: Clean & build Python wheel
+  # ─────────────────────────────────────────────
+  build_wheel:
+    name: Build Python Wheel
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install build dependencies
+        run: pip install build wheel
+
+      - name: Delete existing wheel(s) if present
+        run: |
+          if ls dist/*.whl 1> /dev/null 2>&1; then
+            echo "Existing wheel(s) found — deleting..."
+            rm -f dist/*.whl
+          else
+            echo "No existing wheels found — skipping delete."
+          fi
+
+      - name: Build wheel
+        run: python -m build --wheel
+
+      - name: Upload wheel as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-wheel
+          path: dist/*.whl
+          retention-days: 1  # short-lived, only needed for this pipeline run
+
+  # ─────────────────────────────────────────────
+  # JOB 2: Validate bundle
+  # ─────────────────────────────────────────────
+  validate:
+    name: Validate Bundle
+    runs-on: ubuntu-latest
+    needs: build_wheel  # only runs if wheel builds successfully
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Databricks CLI
+        run: pip install databricks-cli databricks-sdk
+
+      - name: Download built wheel
+        uses: actions/download-artifact@v4
+        with:
+          name: python-wheel
+          path: dist/
+
+      - name: Validate DEV bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+        run: databricks bundle validate --target dev
+
+  # ─────────────────────────────────────────────
+  # JOB 3: Deploy & run in DEV
+  # ─────────────────────────────────────────────
+  deploy_dev:
+    name: Deploy & Run in DEV
+    runs-on: ubuntu-latest
+    needs: validate  # only runs if validate passes
+    environment: dev
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Databricks CLI
+        run: pip install databricks-cli databricks-sdk
+
+      - name: Download built wheel
+        uses: actions/download-artifact@v4
+        with:
+          name: python-wheel
+          path: dist/
+
+      - name: Deploy to DEV
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+        run: databricks bundle deploy --target dev
+
+      - name: Run job in DEV
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+        run: |
+          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME }} \
+            --refresh-interval-secs 10 \
+            --timeout-secs 1800  # 30 min timeout — adjust as needed
+
+  # ─────────────────────────────────────────────
+  # JOB 4: Deploy & run in PROD (auto after DEV)
+  # ─────────────────────────────────────────────
+  deploy_prod:
+    name: Deploy & Run in PROD
+    runs-on: ubuntu-latest
+    needs: deploy_dev  # automatically triggers once DEV job succeeds
+    environment: prod
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Databricks CLI
+        run: pip install databricks-cli databricks-sdk
+
+      - name: Download built wheel
+        uses: actions/download-artifact@v4
+        with:
+          name: python-wheel
+          path: dist/
+
+      - name: Validate PROD bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
+        run: databricks bundle validate --target prod
+
+      - name: Deploy to PROD
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
+        run: databricks bundle deploy --target prod
+
+      - name: Run job in PROD
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
+        run: |
+          databricks bundle run --target prod ${{ vars.DATABRICKS_JOB_NAME }} \
+            --refresh-interval-secs 10 \
+            --timeout-secs 1800
