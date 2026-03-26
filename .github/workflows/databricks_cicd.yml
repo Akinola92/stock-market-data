@@ -62,8 +62,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install Databricks CLI
-        run: pip install databricks-cli databricks-sdk
+      - name: Install Databricks CLI (new CLI)
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+          databricks --version  # confirm correct version is installed
 
       - name: Download built wheel
         uses: actions/download-artifact@v4
