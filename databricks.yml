@@ -20,9 +20,6 @@ variables:
   table:
     default: stock_market_data
 
-permissions:
-  - service_principal_name: github-cicd
-    level: CAN_MANAGE
 
 targets:
   dev:
