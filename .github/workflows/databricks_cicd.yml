@@ -142,7 +142,11 @@ jobs:
     environment: dev
 
     steps:
-
+      - name: Checkout code        
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0           # ← fetches all branches including prod
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Configure Git
         run: |
