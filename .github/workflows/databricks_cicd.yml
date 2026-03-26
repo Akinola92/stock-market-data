@@ -156,9 +156,9 @@ jobs:
       - name: Push dev to prod branch
         run: |
           git fetch origin
-          git checkout prod || git checkout -b prod
+          git checkout main || git checkout -b main
           git merge origin/dev --ff-only
-          git push origin prod
+          git push origin main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
