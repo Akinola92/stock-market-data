@@ -164,10 +164,10 @@ jobs:
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: |
           JOB_ID=$(databricks jobs list --output json | \
-            jq -r '((if type=="array" then . else .jobs end)[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_NAME_DEV }}") | .job_id) // empty' | head -n 1)
+            jq -r '((if type=="array" then . else .jobs end)[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_DISPLAY_NAME_DEV }}") | .job_id) // empty' | head -n 1)
 
           if [ -z "$JOB_ID" ]; then
-            echo "No Databricks job found with settings.name='${{ vars.DATABRICKS_JOB_NAME_DEV }}'."
+            echo "No Databricks job found with settings.name='${{ vars.DATABRICKS_JOB_DISPLAY_NAME_DEV }}'."
             echo "Available jobs:"
             databricks jobs list --output json | jq -r '(if type=="array" then . else .jobs end)[] | .settings.name'
             exit 1
