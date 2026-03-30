@@ -150,16 +150,23 @@ jobs:
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: databricks bundle deploy --target dev
-
       - name: Run job in DEV
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: |
-          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME_DEV }} \
-            --refresh-interval-secs 10 \
-            --timeout-secs 1800  # 30 min timeout — adjust as needed
+          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME_DEV }} 
+      - name: Pause DEV job schedule after deploy
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+        run: |
+          JOB_ID=$(databricks jobs list --output json | \
+            jq -r '.jobs[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_NAME_DEV }}") | .job_id')
+          echo "Pausing DEV job ID: $JOB_ID"
+          databricks jobs update --json "{\"job_id\": $JOB_ID, \"new_settings\": {\"schedule\": {\"pause_status\": \"PAUSED\"}}}"
 
   # ─────────────────────────────────────────────
   # JOB 4: Psh DEV changes to PROD branch (auto after DEV success)
@@ -242,12 +249,12 @@ jobs:
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
         run: databricks bundle deploy --target prod
 
-      - name: Run job in PROD
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
-          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
-          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
-        run: |
-          databricks bundle run --target prod ${{ vars.DATABRICKS_JOB_NAME_PROD }} \
-            --refresh-interval-secs 10 \
-            --timeout-secs 1800
+#      - name: Run job in PROD
+#        env:
+#          DATABRICKS_HOST: ${{ secrets.DATABRICKS_PROD_HOST }}
+#          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_PROD_CLIENT_ID }}
+#          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_PROD_CLIENT_SECRET }}
+#        run: |
+#          databricks bundle run --target prod ${{ vars.DATABRICKS_JOB_NAME_PROD }} \
+#            --refresh-interval-secs 10 \
+#            --timeout-secs 1800
