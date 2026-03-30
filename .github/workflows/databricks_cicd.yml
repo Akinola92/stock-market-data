@@ -164,7 +164,15 @@ jobs:
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: |
           JOB_ID=$(databricks jobs list --output json | \
-            jq -r '.jobs[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_NAME_DEV }}") | .job_id')
+            jq -r '((if type=="array" then . else .jobs end)[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_NAME_DEV }}") | .job_id) // empty' | head -n 1)
+
+          if [ -z "$JOB_ID" ]; then
+            echo "No Databricks job found with settings.name='${{ vars.DATABRICKS_JOB_NAME_DEV }}'."
+            echo "Available jobs:"
+            databricks jobs list --output json | jq -r '(if type=="array" then . else .jobs end)[] | .settings.name'
+            exit 1
+          fi
+
           echo "Pausing DEV job ID: $JOB_ID"
           databricks jobs update --json "{\"job_id\": $JOB_ID, \"new_settings\": {\"schedule\": {\"pause_status\": \"PAUSED\"}}}"
 
