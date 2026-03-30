@@ -17,7 +17,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-  "build>=1.0.0"
+  "build>=1.0.0",
+  "pytest>=8.0.0",
+  "pyspark>=3.5.0,<4"
 ]
 
 [project.scripts]

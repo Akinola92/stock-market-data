@@ -10,3 +10,5 @@ Requires-Dist: pandas<2.3,>=2.0.0
 Requires-Dist: pyyaml>=6.0.1
 Provides-Extra: dev
 Requires-Dist: build>=1.0.0; extra == "dev"
+Requires-Dist: pytest>=8.0.0; extra == "dev"
+Requires-Dist: pyspark<4,>=3.5.0; extra == "dev"

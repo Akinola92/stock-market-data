@@ -17,3 +17,6 @@ src/market_data_project/transforms/bronze_transformations.py
 src/market_data_project/transforms/gold_transformations.py
 src/market_data_project/transforms/silver_transformations.py
 tests/test_config.py
+tests/test_silver_columns.py
+tests/test_silver_timestamps.py
+tests/test_silver_trading_flag.py
