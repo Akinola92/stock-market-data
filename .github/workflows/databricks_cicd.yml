@@ -180,14 +180,13 @@ jobs:
           
           # Create pause payload preserving all schedule fields
           cat > pause_payload.json <<EOF
-{
-  "job_id": $JOB_ID,
-  "new_settings": {
-    "schedule": $(echo "$CURRENT_SCHEDULE" | jq '. + {"pause_status": "PAUSED"}')
-  }
-}
-EOF
-
+          {
+            "job_id": $JOB_ID,
+            "new_settings": {
+              "schedule": $(echo "$CURRENT_SCHEDULE" | jq '. + {"pause_status": "PAUSED"}')
+            }
+          }
+          EOF
           # Apply the pause using the JSON file
           databricks jobs update --json @pause_payload.json
 
