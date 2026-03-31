@@ -12,9 +12,9 @@ def main():
     print("Starting Silver Processing Pipeline...")
     silver_processing.main()
     print("Silver Processing Pipeline completed successfully.")
-    # print("Starting Gold Processing Pipeline...")
-    # gold_modelling.main()
-    # print("Gold Processing Pipeline completed successfully.")
+    print("Starting Gold Processing Pipeline...")
+    gold_modelling.main()
+    print("Gold Processing Pipeline completed successfully.")
 
 
 

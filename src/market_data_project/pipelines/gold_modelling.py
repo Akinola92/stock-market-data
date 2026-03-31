@@ -1,7 +1,7 @@
 import argparse
 from pyspark.sql import SparkSession
 
-from market_data_project.transforms.gold_transformations import ( update_gold_fact_delta_tbl)
+from market_data_project.transforms.gold_transformations import *
 
 
 def main():
@@ -12,8 +12,38 @@ def main():
     parser.add_argument("--ticker", required=True)
     args = parser.parse_args()
     print("Starting Gold Processing Pipeline...")
-    gold_catalog = f"{args.catalog}"
-    update_gold_fact_delta_tbl(gold_catalog)
+    # gold_catalog = f"{args.catalog}"
+
+
+    df = load_table("prices_project.silver.stock_market_prices")
+    df = convert_datetime_col_to_date(df, "ingestion_date")
+    df = create_daily_rank_col(df)
+    df = filter_silver_df_for_daily_rank_eq_1(df)
+    df = n_day_prior_closing_price(df, n=1 , closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_prior_closing_price(df, n=2 , closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_prior_closing_price(df, n=3 , closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_prior_closing_price(df, n=4 , closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_prior_closing_price(df, n=5 , closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_window_average_volume_traded(df, n=1, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = n_day_window_average_volume_traded(df, n=2, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = n_day_window_average_volume_traded(df, n=3, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = n_day_window_average_volume_traded(df, n=4, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = n_day_window_average_volume_traded(df, n=5, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = n_day_rolling_volatility(df, n=1, closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_rolling_volatility(df, n=2, closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_rolling_volatility(df, n=3, closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_rolling_volatility(df, n=4, closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = n_day_rolling_volatility(df, n=5, closing_price_col="recent_closing_price", date_col="ingestion_date")
+    df = average_volume_traded(df, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = relative_volume(df)
+    df = overnight_price_gap(df)
+    df = daily_Amihud_Illiquidity_Ratio(df)
+    df = daily_Amihud_Illiquidity_Ratio_rank(df)
+    df = daily_return_pct(df)
+    df = select_columns_for_gold_fact_table(df)
+    load_data_into_gold_daily_fact_table(df) 
+
+
 
     print("Gold Processing Pipeline completed successfully.")
 
