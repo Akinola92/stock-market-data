@@ -53,7 +53,7 @@ def n_day_window_average_volume_traded(df, n , volume_column, date_col):
 
     print(f"Calculating {n}-day window average volume traded...")
 
-    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(n, Window.currentRow)
+    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(-(n - 1), Window.currentRow)
 
     df = df.withColumn(f"{n}_days_average_volume_traded", round(avg(col(f"{volume_column}")).over(window_spec), 2))
 
@@ -67,7 +67,7 @@ def n_day_window_average_closing_price(df, n , closing_price_column, date_col):
 
     print(f"Calculating {n}-day window average closing price...")
 
-    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(n, Window.currentRow)
+    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(-(n - 1), Window.currentRow)
 
     df = df.withColumn(f"{n}_days_average_closing_price", round(avg(col(f"{closing_price_column}")).over(window_spec), 2))
 
