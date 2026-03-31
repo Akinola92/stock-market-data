@@ -98,6 +98,7 @@ def average_volume_traded(df,  volume_column, date_col):
     return df
 
 def relative_volume(df):
+    from pyspark.sql.functions import col , round
 
     print("Calculating relative volume...")
 
@@ -106,6 +107,7 @@ def relative_volume(df):
     return df
 
 def overnight_price_gap(df):
+    from pyspark.sql.functions import col , round
 
     print("Calculating overnight price gap percentage...")
 
@@ -115,6 +117,7 @@ def overnight_price_gap(df):
 
 
 def daily_Amihud_Illiquidity_Ratio(df):
+    from pyspark.sql.functions import col , round
 
     print("Calculating daily Amihud Illiquidity Ratio...")
 
