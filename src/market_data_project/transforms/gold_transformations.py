@@ -55,7 +55,21 @@ def n_day_window_average_volume_traded(df, n , volume_column, date_col):
 
     window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(n, Window.currentRow)
 
-    df = df.withColumn(f"days_average_volume_traded_{n}", round(avg(col(f"{volume_column}")).over(window_spec), 2))
+    df = df.withColumn(f"{n}_days_average_volume_traded", round(avg(col(f"{volume_column}")).over(window_spec), 2))
+
+    return df
+
+
+def n_day_window_average_closing_price(df, n , closing_price_column, date_col):
+
+    from pyspark.sql.functions import lag, col , avg , round
+    from pyspark.sql.window import Window
+
+    print(f"Calculating {n}-day window average closing price...")
+
+    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(n, Window.currentRow)
+
+    df = df.withColumn(f"{n}_days_average_closing_price", round(avg(col(f"{closing_price_column}")).over(window_spec), 2))
 
     return df
 
@@ -79,7 +93,7 @@ def n_day_rolling_volatility(df, n , date_col):
 
     window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(-n, Window.currentRow)
 
-    df = df.withColumn(f"{n}_day_rolling_volatility", stddev((col("recent_closing_price") - col("previous_day_closing_price")) / col("previous_day_closing_price")).over(window_spec))
+    df = df.withColumn(f"{n}_days_rolling_volatility", stddev((col("recent_closing_price") - col("previous_day_closing_price")) / col("previous_day_closing_price")).over(window_spec))
 
     return df
 
@@ -179,18 +193,18 @@ def select_columns_for_gold_fact_table(df):
                    "illiquidity_rank", \
                    "daily_return_pct", \
                    "overall_average_closing_price", \
-                   "2_day_window_average_closing_price", \
-                   "3_day_window_average_closing_price", \
-                   "4_day_window_average_closing_price", \
-                   "5_day_window_average_closing_price", \
+                   "2_days_average_closing_price", \
+                   "3_days_average_closing_price", \
+                   "4_days_average_closing_price", \
+                   "5_days_average_closing_price", \
                    "average_volume_traded", \
-                   "2_day_window_average_vol_traded", \
-                   "3_day_window_average_vol_traded", \
-                   "4_day_window_average_vol_traded", \
-                   "5_day_window_average_vol_traded", \
-                   "3_day_rolling_volatility", \
-                   "4_day_rolling_volatility", \
-                   "5_day_rolling_volatility", \
+                   "2_days_average_volume_traded", \
+                   "3_days_average_volume_traded", \
+                   "4_days_average_volume_traded", \
+                   "5_days_average_volume_traded", \
+                   "3_days_rolling_volatility", \
+                   "4_days_rolling_volatility", \
+                   "5_days_rolling_volatility", \
                    "relative_volume", \
                    "price_gap_pct", \
                    "date_format_ingestion_date")
@@ -234,7 +248,7 @@ def load_data_into_gold_daily_fact_table(df):
                     df = df.withColumn(col, F.lit(None).cast("string"))
 
             merge_condition = (
-                "target.`ingestion_date_col` = source.`ingestion_date_col` "
+                "target.`date_format_ingestion_date` = source.`date_format_ingestion_date` "
                 "AND target.`ticker` = source.`ticker`"
             )
 
@@ -355,14 +369,5 @@ def update_gold_fact_delta_tbl(catalog):
         df.show()
     except Exception as e:
         raise Exception(f"Failed to write data to {gold_fact_table}: {e}") from e    
-
-
-
-"""
-TO DO:
-1. Add automated Github CI/CD  steps ; Testing and Deployment -  https://www.youtube.com/watch?v=MolLJRD8kgM&t=2s || https://www.youtube.com/watch?v=SZM49lGovTg&t=314s
-2. 
-
-"""
 
 
