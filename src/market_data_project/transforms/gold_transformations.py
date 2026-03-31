@@ -206,7 +206,7 @@ def select_columns_for_gold_fact_table(df):
                    "4_days_rolling_volatility", \
                    "5_days_rolling_volatility", \
                    "relative_volume", \
-                   "price_gap_pct", \
+                   "overnight_price_gap_pct", \
                    "date_format_ingestion_date")
 
     return df
