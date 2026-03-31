@@ -35,6 +35,7 @@ def main():
     df = n_day_rolling_volatility(df, n=4, date_col="ingestion_date")
     df = n_day_rolling_volatility(df, n=5, date_col="ingestion_date")
     df = average_volume_traded(df, volume_column="recent_volume_traded", date_col="ingestion_date")
+    df = overall_average_closing_price(df, closing_price_column="recent_closing_price", date_col="ingestion_date")
     df = relative_volume(df)
     df = overnight_price_gap(df)
     df = daily_Amihud_Illiquidity_Ratio(df)

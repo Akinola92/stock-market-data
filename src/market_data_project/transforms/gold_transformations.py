@@ -97,6 +97,19 @@ def average_volume_traded(df,  volume_column, date_col):
 
     return df
 
+def overall_average_closing_price(df,  closing_price_column, date_col):
+
+    from pyspark.sql.functions import col , avg , round
+    from pyspark.sql.window import Window
+
+    print(f"Calculating {closing_price_column} average over entire history...")
+
+    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing)
+
+    df = df.withColumn(f"overall_average_closing_price", round(avg(col(f"{closing_price_column}")).over(window_spec), 2))
+
+    return df
+
 def relative_volume(df):
     from pyspark.sql.functions import col , round
 
