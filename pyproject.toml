@@ -24,7 +24,7 @@ dev = [
 
 [project.scripts]
 run_jobs = "market_data_project.pipelines.run_jobs:main"
-run_news_pipeline = "market_data_project.news_pipeline:run_news_pipeline"
+run_news_pipeline = "market_data_project.pipelines.run_news_pipeline:main"
 
 
 [tool.setuptools]
