@@ -1,6 +1,4 @@
-import market_data_project.pipelines.bronze_ingestion as bronze_ingestion
-import market_data_project.pipelines.silver_processing as silver_processing
-import market_data_project.transforms.news_landing as news_landing
+import market_data_project.pipelines.news_landing_ingestion as news_landing
 
 
 
