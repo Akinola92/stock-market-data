@@ -3,6 +3,9 @@ from pyspark.sql import SparkSession
 
 from market_data_project.transforms.news_landing import *
 
+from pyspark.dbutils import DBUtils  # ← add this import
+
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -13,6 +16,8 @@ def main():
     args = parser.parse_args()
 
     spark = SparkSession.builder.getOrCreate()
+    dbutils = DBUtils(spark)  # ← instantiate dbutils explicitly
+
 
     alphavantage_api_key = dbutils.secrets.get(scope="az-kv-scope", key="alpha-api")
 
