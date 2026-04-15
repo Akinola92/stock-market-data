@@ -1,0 +1,24 @@
+import argparse
+from pyspark.sql import SparkSession
+
+from market_data_project.transforms.news_landing import *
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--catalog", required=True)
+    parser.add_argument("--schema", required=True)
+    parser.add_argument("--table", required=True)
+    parser.add_argument("--ticker", required=True)
+    args = parser.parse_args()
+
+    spark = SparkSession.builder.getOrCreate()
+
+    alphavantage_api_key = dbutils.secrets.get(scope="az-kv-scope", key="alpha-api")
+
+    df = get_alphavantage_news_data(api=alphavantage_api_key, ticker=args.ticker)
+    save_data_to_landing_zone(data=df)
+
+
+if __name__ == "__main__":
+    main()

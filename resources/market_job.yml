@@ -1,32 +1,33 @@
 resources:
   jobs:
-#    market_bronze_ingestion:
-#      name: market-bronze-ingestion-${bundle.target}
+    news_data_pipeline:
+      name: news-data-pipeline-${bundle.target}
 
-#      tasks:
-#        - task_key: bronze_ingestion
-#          new_cluster:
-#            spark_version: 15.4.x-scala2.12
-#            node_type_id: Standard_DS3_v2
-#            num_workers: 0
-#            data_security_mode: "USER_ISOLATION"
-#            spark_conf:
-#              spark.databricks.cluster.profile: "singleNode"
-#              spark.master: "local[*]"
-#            custom_tags:
-#              ResourceClass: "SingleNode"
+      tasks:
+        - task_key: news_data_pipeline
 
-#          python_wheel_task:
-#            package_name: market_data_project
-#            entry_point: run_jobs
-#            named_parameters:
-#              catalog: ${var.catalog}
-#              schema: ${var.schema}
-#              table: ${var.table}
-#              ticker: ${var.ticker}
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            node_type_id: Standard_DS3_v2
+            num_workers: 0
+            data_security_mode: "USER_ISOLATION"
+            spark_conf:
+              spark.databricks.cluster.profile: "singleNode"
+              spark.master: "local[*]"
+            custom_tags:
+              ResourceClass: "SingleNode"
 
-#          libraries:
-#            - whl: ../dist/*.whl
+          python_wheel_task:
+            package_name: market_data_project
+            entry_point: run_news_pipeline
+            named_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              table: ${var.table}
+              ticker: ${var.ticker}
+
+          libraries:
+            - whl: ../dist/*.whl
 
 
     bronze_and_silver_processing:

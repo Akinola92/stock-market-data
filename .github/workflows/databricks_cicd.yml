@@ -3,7 +3,10 @@ name: Databricks CI/CD Pipeline
 on:
   push:
     branches:
-      - dev  # triggers on push to dev branch only
+      - dev
+  pull_request:
+    branches:
+      - dev  # triggers when a PR is opened/updated targeting dev  # triggers on push to dev branch only
   workflow_dispatch: # allows manual trigger if needed
 
 jobs:
@@ -150,45 +153,100 @@ jobs:
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: databricks bundle deploy --target dev
-      - name: Run job in DEV
+#      - name: Run job in DEV
+#        env:
+#          DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+#          DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+#          DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+#        run: |
+#          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME_DEV }} 
+
+      - name: Run all jobs in DEV
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: |
-          databricks bundle run --target dev ${{ vars.DATABRICKS_JOB_NAME_DEV }} 
-      - name: Pause DEV job schedule after deploy
+          jobs=$(jq -r '.dev[]' jobs.json)
+          for job in $jobs; do
+            echo "Running job: $job"
+            databricks bundle run --target dev "$job"
+          done
+
+      - name: Pause all DEV job schedules after deploy
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: |
-          JOB_ID=$(databricks jobs list --output json | \
-            jq -r '((if type=="array" then . else .jobs end)[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_DISPLAY_NAME_DEV }}") | .job_id) // empty' | head -n 1)
+          pause_job() {
+            JOB_KEY=$1
+            JOB_ID=$(databricks jobs list --output json | \
+              jq -r '((if type=="array" then . else .jobs end)[] | select(.settings.name == "'"$JOB_KEY"'") | .job_id) // empty' | head -n 1)
 
-          if [ -z "$JOB_ID" ]; then
-            echo "No Databricks job found with settings.name='${{ vars.DATABRICKS_JOB_DISPLAY_NAME_DEV }}'."
-            echo "Available jobs:"
-            databricks jobs list --output json | jq -r '(if type=="array" then . else .jobs end)[] | .settings.name'
-            exit 1
-          fi
+            if [ -z "$JOB_ID" ]; then
+              echo "No job found with name='$JOB_KEY'. Skipping."
+              return 0
+            fi
 
-          echo "Pausing DEV job ID: $JOB_ID"
+            # Check if job has a schedule — skip pause if not
+            HAS_SCHEDULE=$(databricks jobs get $JOB_ID --output json | jq '.settings.schedule // empty')
+            if [ -z "$HAS_SCHEDULE" ]; then
+              echo "Job '$JOB_KEY' has no schedule — skipping pause."
+              return 0
+            fi
 
-          # Fetch current schedule and create pause payload JSON file
-          CURRENT_SCHEDULE=$(databricks jobs get $JOB_ID --output json | jq '.settings.schedule')
-          
-          # Create pause payload preserving all schedule fields
-          cat > pause_payload.json <<EOF
-          {
-            "job_id": $JOB_ID,
-            "new_settings": {
-              "schedule": $(echo "$CURRENT_SCHEDULE" | jq '. + {"pause_status": "PAUSED"}')
+            echo "Pausing job '$JOB_KEY' (ID: $JOB_ID)"
+            CURRENT_SCHEDULE=$(databricks jobs get $JOB_ID --output json | jq '.settings.schedule')
+            cat > pause_payload.json <<EOF
+            {
+              "job_id": $JOB_ID,
+              "new_settings": {
+                "schedule": $(echo "$CURRENT_SCHEDULE" | jq '. + {"pause_status": "PAUSED"}')
+              }
             }
-          }
           EOF
-          # Apply the pause using the JSON file
-          databricks jobs update --json @pause_payload.json
+            databricks jobs update --json @pause_payload.json
+          }
+
+          jobs=$(jq -r '.dev[]' jobs.json)
+          for job in $jobs; do
+            pause_job "$job"
+          done
+
+          
+      # - name: Pause DEV job schedule after deploy
+      #   env:
+      #     DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
+      #     DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
+      #     DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
+      #   run: |
+      #     JOB_ID=$(databricks jobs list --output json | \
+      #       jq -r '((if type=="array" then . else .jobs end)[] | select(.settings.name == "${{ vars.DATABRICKS_JOB_DISPLAY_NAME_DEV }}") | .job_id) // empty' | head -n 1)
+
+      #     if [ -z "$JOB_ID" ]; then
+      #       echo "No Databricks job found with settings.name='${{ vars.DATABRICKS_JOB_DISPLAY_NAME_DEV }}'."
+      #       echo "Available jobs:"
+      #       databricks jobs list --output json | jq -r '(if type=="array" then . else .jobs end)[] | .settings.name'
+      #       exit 1
+      #     fi
+
+      #     echo "Pausing DEV job ID: $JOB_ID"
+
+      #     # Fetch current schedule and create pause payload JSON file
+      #     CURRENT_SCHEDULE=$(databricks jobs get $JOB_ID --output json | jq '.settings.schedule')
+          
+      #     # Create pause payload preserving all schedule fields
+      #     cat > pause_payload.json <<EOF
+      #     {
+      #       "job_id": $JOB_ID,
+      #       "new_settings": {
+      #         "schedule": $(echo "$CURRENT_SCHEDULE" | jq '. + {"pause_status": "PAUSED"}')
+      #       }
+      #     }
+      #     EOF
+      #     # Apply the pause using the JSON file
+      #     databricks jobs update --json @pause_payload.json
 
   # ─────────────────────────────────────────────
   # JOB 4: Psh DEV changes to PROD branch (auto after DEV success)
