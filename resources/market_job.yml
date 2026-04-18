@@ -75,22 +75,22 @@ resources:
       #   - notebook:
       #       path: ./market_data_project/pipelines/dlt/*.py
       libraries:
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/bronze/autoloader_bronze.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/silver/silver_transformations.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/gold/dim_article.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/gold/dim_news_source.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/gold/dim_sentiment.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/gold/dim_ticker.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/gold/dim_topic.py
-        - notebook:
-            path: ./src/market_data_project/pipelines/dlt/gold/fact_news.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/bronze/autoloader_bronze.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/silver/silver_transformations.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/gold/dim_article.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/gold/dim_news_source.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/gold/dim_sentiment.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/gold/dim_ticker.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/gold/dim_topic.py
+        - file:
+            path: ../src/market_data_project/pipelines/dlt/gold/fact_news.py
       catalog: prices_project
       schema: bronze
       clusters:
