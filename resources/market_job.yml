@@ -29,6 +29,11 @@ resources:
           libraries:
             - whl: ../dist/*.whl
 
+        - task_key: run_dlt_pipeline
+          depends_on:
+            - task_key: news_data_pipeline  # ← only runs after this completes
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.news_dlt_pipeline.id}  # ← references your bundle pipeline 
 
     bronze_and_silver_processing:
       name: Bronze and Silver Processing - ${bundle.target}
@@ -48,20 +53,7 @@ resources:
           libraries:
             - whl: ../dist/*.whl
           job_cluster_key: "job_cluster"
-#        - task_key: gold_modelling
-#          python_wheel_task:
-#            package_name: market_data_project
-#            entry_point: gold_modelling
-#            named_parameters:
-#              catalog: ${var.catalog}
-#              schema: ${var.schema}
-#              table: ${var.table}
-#              ticker: ${var.ticker}
-#          depends_on:
-#            - task_key: bronze_silver_processing
-#          libraries:
-#            - whl: ../dist/*.whl
-#          job_cluster_key: "job_cluster"        
+
 
       job_clusters:
         - job_cluster_key: "job_cluster"
@@ -76,4 +68,31 @@ resources:
             custom_tags:
               ResourceClass: "SingleNode"
 
-        
+  pipelines:
+    news_dlt_pipeline:
+      name: news-dlt-pipeline-${bundle.target}
+      # libraries:
+      #   - notebook:
+      #       path: ./market_data_project/pipelines/dlt/*.py
+      libraries:
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/bronze/autoloader_bronze.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/silver/silver_transformations.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/gold/dim_article.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/gold/dim_news_source.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/gold/dim_sentiment.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/gold/dim_ticker.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/gold/dim_topic.py
+        - notebook:
+            path: ./src/market_data_project/pipelines/dlt/gold/fact_news.py
+      catalog: prices_project
+      schema: bronze
+      clusters:
+        - label: default
+          num_workers: 1
