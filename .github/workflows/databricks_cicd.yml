@@ -103,9 +103,11 @@ jobs:
           rm -rf ~/.cache/databricks
 
       - name: Install Databricks CLI (new CLI)
+        env:
+          DATABRICKS_CLI_VERSION: 0.240.0
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
-          databricks --version  # confirm correct version is installed
+          databricks --version
 
       - name: Download built wheel
         uses: actions/download-artifact@v4
@@ -139,6 +141,8 @@ jobs:
           python-version: '3.11'
 
       - name: Install Databricks CLI (new CLI)
+        env:
+          DATABRICKS_CLI_VERSION: 0.240.0
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
           databricks --version  # confirm correct version is installed
