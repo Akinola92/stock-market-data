@@ -95,4 +95,10 @@ resources:
       schema: bronze
       clusters:
         - label: default
-          num_workers: 1
+          num_workers: 0
+          node_type_id: Standard_DS3_v2
+          spark_conf:
+            spark.databricks.cluster.profile: singleNode
+            spark.master: "local[*]"
+          custom_tags:
+            ResourceClass: SingleNode
