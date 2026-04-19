@@ -97,6 +97,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Clear Databricks CLI cache
+        run: |
+          rm -rf ~/.databricks
+          rm -rf ~/.cache/databricks
+
       - name: Install Databricks CLI (new CLI)
         run: |
           curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
