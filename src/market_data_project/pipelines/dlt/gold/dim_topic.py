@@ -8,7 +8,7 @@ def stg_dim_topic():
     # registry = dlt.read("dim_news_topic_id_registry")
 
     return (
-        dlt.read("LIVE.news_silver").select(explode(col("topics")).alias("topic_struct"))       
+        dlt.read("news_silver").select(explode(col("topics")).alias("topic_struct"))       
         .select(col("topic_struct.topic").alias("topic")) # Extract just the topic string from the struct    
         .distinct() # Deduplicate
         # .join(registry, on="topic", how="left")
@@ -29,7 +29,7 @@ def dim_news_topic_id_registry():
     except:
         existing = spark.createDataFrame([], "topic STRING, topic_id LONG")
 
-    incoming = dlt.read("LIVE.stg_dim_topic").select("topic").distinct()
+    incoming = dlt.read("stg_dim_topic").select("topic").distinct()
 
     new_topics = incoming.join(existing, on="topic", how="left_anti")
 
@@ -55,7 +55,7 @@ def dim_topic():
 
     registry = dlt.read("dim_news_topic_id_registry")
 
-    df = dlt.read("LIVE.stg_dim_topic").join(registry, on="topic", how="left")
+    df = dlt.read("stg_dim_topic").join(registry, on="topic", how="left")
     return df
 
 """
