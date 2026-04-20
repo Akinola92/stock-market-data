@@ -35,7 +35,8 @@ def stg_dim_article():
     registry = dlt.read("dim_article_id_registry")
 
     return (
-        spark.readStream.table("LIVE.news_silver")
+        spark.readStream.option("skipChangeCommits", "true")
+        .table("LIVE.news_silver")
         .select(
             col("url"),
             col("title"),
