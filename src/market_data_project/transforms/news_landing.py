@@ -1,12 +1,11 @@
 from market_data_project.transforms.utils_transformations import convert_timestamp
-from tests.conftest import spark
 
 def get_alphavantage_news_data(api, ticker="AAPL", limit=1000):  
   import requests
   from datetime import datetime
-
   from pyspark.sql.functions import max
 
+  spark = SparkSession.builder.getOrCreate()
   df = spark.read.table("prices_project.bronze.fact_news")
   max_value = df.agg(max("time_published")).collect()[0][0]
   # print(max_value)
