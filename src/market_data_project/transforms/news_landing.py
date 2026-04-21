@@ -4,6 +4,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000):
   import requests
   from datetime import datetime
   from pyspark.sql.functions import max
+  from pyspark.sql import SparkSession
 
   spark = SparkSession.builder.getOrCreate()
   df = spark.read.table("prices_project.bronze.fact_news")
