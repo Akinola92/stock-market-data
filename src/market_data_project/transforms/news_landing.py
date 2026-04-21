@@ -1,10 +1,17 @@
 from market_data_project.transforms.utils_transformations import convert_timestamp
+from tests.conftest import spark
 
 def get_alphavantage_news_data(api, ticker="AAPL", limit=1000):  
   import requests
   from datetime import datetime
 
-  cutoff = datetime(2026, 4, 13, 14, 0, 0)  # REPLACE W MAX TIME IN THE GOLD TABLE
+  from pyspark.sql.functions import max
+
+  df = spark.read.table("prices_project.bronze.fact_news")
+  max_value = df.agg(max("time_published")).collect()[0][0]
+  # print(max_value)
+
+  cutoff = max_value # datetime(2026, 4, 13, 14, 0, 0)  # REPLACE W MAX TIME IN THE GOLD TABLE
 
   max_date = convert_timestamp(cutoff)
 
