@@ -3,7 +3,7 @@ resources:
     news_data_pipeline:
       name: news-data-pipeline-${bundle.target}
       schedule:
-        quartz_cron_expression: "9-21 ? * MON-FRI"
+        quartz_cron_expression: "0 0 9-21 ? * MON-FRI"
         timezone_id: "Europe/London"
 
       tasks:
