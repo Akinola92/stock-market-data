@@ -1,7 +1,7 @@
 import dlt
 from pyspark.sql.functions import col, from_json
 from pyspark.sql.types import ArrayType, StructType, StructField, StringType
-from tests.conftest import spark
+#from tests.conftest import spark
 
 # ── Staging View ───────────────────────────────────────────────────────────────
 @dlt.view(comment="Staging view exploding the topic column")
