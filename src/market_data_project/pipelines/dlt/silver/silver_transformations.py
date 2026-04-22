@@ -3,6 +3,7 @@ import dlt
 from pyspark.sql.functions import explode, col , to_timestamp , expr
 
 from pyspark.sql.functions import array_join
+from tests.conftest import spark
 
 ticker = "AAPL"
 
@@ -13,7 +14,8 @@ ticker = "AAPL"
 
 def transformed_silver():
     # df = spark.read.table("LIVE.news_bronze")
-    df = spark.read.table("LIVE.news_autoloader_bronze")
+    # df = spark.read.table("LIVE.news_autoloader_bronze")
+    df = dlt.read("news_autoloader_bronze")
 
     ## Defining the schema
 
@@ -74,5 +76,6 @@ from pyspark.sql.functions import current_timestamp
     name = "news_silver"
 )
 def news_silver():
-    df = spark.read.table("LIVE.transformed_silver").withColumn("insert_date", current_timestamp())
+    #df = spark.read.table("LIVE.transformed_silver").withColumn("insert_date", current_timestamp())
+    df = dlt.read("transformed_silver").withColumn("insert_date", current_timestamp())
     return df
