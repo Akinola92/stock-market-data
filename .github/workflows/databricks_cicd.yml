@@ -205,10 +205,7 @@ jobs:
           EOF
             databricks jobs update --json @pause_payload.json
           }
-#          # jobs=$(jq -r '.dev.pause[]' jobs.json)
-#        #   for job in $jobs; do
-#        #     pause_job "$job"
-#        #   done
+
           jq -r '.dev.pause[]' jobs.json | while read -r job; do
             pause_job "$job"
           done          
