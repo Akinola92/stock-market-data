@@ -1,4 +1,10 @@
 {
-  "dev": ["news_data_pipeline", "bronze_and_silver_processing"],
-  "prod": ["news_data_pipeline", "bronze_and_silver_processing"]
+  "dev": {
+    "run": ["news_data_pipeline", "bronze_and_silver_processing"],
+    "pause": ["news-data-pipeline-dev", "Bronze and Silver Processing - dev"]
+  },
+  "prod": {
+    "run": ["news_data_pipeline", "bronze_and_silver_processing"],
+    "pause": ["news-data-pipeline-prod", "Bronze and Silver Processing - prod"]
+  }
 }
