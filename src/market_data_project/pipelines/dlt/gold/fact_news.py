@@ -1,6 +1,7 @@
 import dlt
 from pyspark.sql.functions import col, from_json
 from pyspark.sql.types import ArrayType, StructType, StructField, StringType
+from tests.conftest import spark
 
 # ── Staging View ───────────────────────────────────────────────────────────────
 @dlt.view(comment="Staging view exploding the topic column")
@@ -13,7 +14,10 @@ def stg_fact_news():
 
     #df_parsed = spark.readStream.table("LIVE.news_silver").withColumn("topics_parsed", from_json(col("topics"), schema))
 
-    df = spark.readStream.table("LIVE.news_silver").select(
+    df = (spark.readStream
+        .option("skipChangeCommits", "true")
+        .table("LIVE.news_silver")
+        .select(
         col("overall_sentiment_label"),
         col("url"),
         col("time_published"),
@@ -24,8 +28,8 @@ def stg_fact_news():
         col("topics")[2]["topic"].alias("topic_3"),
         col("topics")[3]["topic"].alias("topic_4"),
         col("topics")[4]["topic"].alias("topic_5"),
-    ).distinct()
-
+        ).distinct()
+    )
     return df
 
 
@@ -37,8 +41,10 @@ def stg_fact_news():
 )
 def fact_news():
     # Read from upstream silver DLT table
-    incoming = spark.readStream.table("LIVE.stg_fact_news")
-    
+    incoming = (spark.readStream
+                .option("skipChangeCommits", "true")
+                .table("LIVE.stg_fact_news")
+                )
     # Read dim tables for key lookups
     dim_topic = dlt.read("LIVE.dim_topic")
     dim_article = dlt.read("LIVE.dim_article")
