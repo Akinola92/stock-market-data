@@ -205,24 +205,28 @@ jobs:
           EOF
             databricks jobs update --json @pause_payload.json
           }
-
-          jobs=$(jq -r '.dev.pause[]' jobs.json)
-          for job in $jobs; do
+#          # jobs=$(jq -r '.dev.pause[]' jobs.json)
+#        #   for job in $jobs; do
+#        #     pause_job "$job"
+#        #   done
+          jq -r '.dev.pause[]' jobs.json | while read -r job; do
             pause_job "$job"
-          done
-
+          done          
       - name: Run all jobs in DEV
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_DEV_HOST }}
           DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_DEV_CLIENT_ID }}
           DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_DEV_CLIENT_SECRET }}
         run: |
-          jobs=$(jq -r '.dev.run[]' jobs.json)
-          for job in $jobs; do
+          # jobs=$(jq -r '.dev.run[]' jobs.json)
+          # for job in $jobs; do
+          #   echo "Running job: $job"
+          #   databricks bundle run --target dev "$job"
+          # done
+          jq -r '.dev.run[]' jobs.json | while read -r job; do
             echo "Running job: $job"
             databricks bundle run --target dev "$job"
           done
-
 
 
           
