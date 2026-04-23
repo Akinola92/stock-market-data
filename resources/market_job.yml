@@ -103,5 +103,7 @@ resources:
           spark_conf:
             spark.databricks.cluster.profile: singleNode
             spark.master: "local[*]"
+            project.catalog: ${var.catalog}    # ← add this
+            project.schema: ${var.schema}      # ← add this too
           custom_tags:
             ResourceClass: SingleNode
