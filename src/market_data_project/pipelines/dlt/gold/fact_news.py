@@ -51,7 +51,8 @@ def fact_news():
     dim_source = dlt.read("LIVE.dim_news_source_id_registry")
     dim_ticker = dlt.read("LIVE.dim_news_ticker_id_registry")
     dim_sentiment = dlt.read("LIVE.dim_news_sentiment_id_registry")
-    dim_datetime = dlt.read("prices_project.gold.dim_datetime")
+    CATALOG = spark.conf.get("project.catalog")
+    dim_datetime = dlt.read(f"{CATALOG}.gold.dim_datetime")
 
     # Alias each copy of dim_topic separately
     dim_topic_1 = dim_topic.alias("dim_topic_1")

@@ -9,8 +9,9 @@ from pyspark.sql.window import Window
     comment="Surrogate key registry for sentiments"
 )
 def dim_news_sentiment_id_registry():
+    CATALOG = spark.conf.get("project.catalog")
     try:
-        existing = spark.read.table("prices_project.gold.dim_news_sentiment_id_registry")
+        existing = spark.read.table(f"{CATALOG}.gold.dim_news_sentiment_id_registry")
     except:
         existing = spark.createDataFrame([], "sentiment STRING, sentiment_id LONG")
 

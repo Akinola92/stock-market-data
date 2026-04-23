@@ -210,7 +210,7 @@ def select_columns_for_gold_fact_table(df):
 
     return df
 
-def load_data_into_gold_daily_fact_table(df):
+def load_data_into_gold_daily_fact_table(df, catalog):
 
     import pyspark.sql.functions as F
     from pyspark.sql import SparkSession
@@ -218,11 +218,11 @@ def load_data_into_gold_daily_fact_table(df):
     spark = SparkSession.builder.getOrCreate()
 
     # Create Gold schema if it doesn't exist
-    spark.sql(f"CREATE SCHEMA IF NOT EXISTS prices_project.gold")
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.gold")
 
-    silver_table = f"prices_project.silver.stock_market_data"
+    silver_table = f"{catalog}.silver.stock_market_data"
 
-    gold_fact_table = f"prices_project.gold.fact_daily_stock_market"
+    gold_fact_table = f"{catalog}.gold.fact_daily_stock_market"
 
     ## Load attempt
     try:

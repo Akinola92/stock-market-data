@@ -9,8 +9,9 @@ from pyspark.sql.window import Window
     comment="Surrogate key registry for tickers"
 )
 def dim_news_ticker_id_registry():
+    CATALOG = spark.conf.get("project.catalog")
     try:
-        existing = spark.read.table("prices_project.gold.dim_news_ticker_id_registry")
+        existing = spark.read.table(f"{CATALOG}.gold.dim_news_ticker_id_registry")
     except:
         existing = spark.createDataFrame([], "ticker STRING, ticker_id LONG")
 

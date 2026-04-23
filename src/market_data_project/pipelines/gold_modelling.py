@@ -15,7 +15,7 @@ def main():
     # gold_catalog = f"{args.catalog}"
 
 
-    df = load_table("prices_project.silver.stock_market_data")
+    df = load_table(f"{args.catalog}.silver.stock_market_data")
     df = convert_datetime_col_to_date(df, "ingestion_date")
     df = create_daily_rank_col(df)
     df = filter_silver_df_for_daily_rank_eq_1(df)
@@ -47,7 +47,7 @@ def main():
     df = daily_Amihud_Illiquidity_Ratio_rank(df)
     df = daily_return_pct(df)
     df = select_columns_for_gold_fact_table(df)
-    load_data_into_gold_daily_fact_table(df) 
+    load_data_into_gold_daily_fact_table(df, catalog=args.catalog) 
 
 
 

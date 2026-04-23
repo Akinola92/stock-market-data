@@ -24,8 +24,9 @@ def stg_dim_topic():
     comment="Surrogate key registry for topics"
 )
 def dim_news_topic_id_registry():
+    CATALOG = spark.conf.get("project.catalog")
     try:
-        existing = spark.read.table("prices_project.gold.dim_news_topic_id_registry")
+        existing = spark.read.table(f"{CATALOG}.gold.dim_news_topic_id_registry")
     except:
         existing = spark.createDataFrame([], "topic STRING, topic_id LONG")
 
