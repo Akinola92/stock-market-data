@@ -94,8 +94,8 @@ resources:
             path: ../src/market_data_project/pipelines/dlt/gold/dim_topic.py
         - file:
             path: ../src/market_data_project/pipelines/dlt/gold/fact_news.py
-      catalog: prices_project
-      schema: bronze
+      catalog: ${var.catalog}
+      schema: ${var.schema}      
       clusters:
         - label: default
           num_workers: 0
