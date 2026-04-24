@@ -2,6 +2,8 @@ resources:
   jobs:
     news_data_pipeline:
       name: news-data-pipeline-${bundle.target}
+      run_as:
+        service_principal_name: bd4095f2-4229-419f-b41d-db30bc4b0a24  # ← add this
       schedule:
         quartz_cron_expression: "0 0 9-21 ? * MON-FRI"
         timezone_id: "Europe/London"
@@ -40,6 +42,8 @@ resources:
 
     bronze_and_silver_processing:
       name: Bronze and Silver Processing - ${bundle.target}
+      run_as:
+        service_principal_name: bd4095f2-4229-419f-b41d-db30bc4b0a24  # ← add this
       schedule:
         quartz_cron_expression: "0 0/15 9-21 ? * MON-FRI"
         timezone_id: "Europe/London"
