@@ -2,6 +2,7 @@ def fetch_market_data(spark, ticker):
     
     import requests
     from pandas import json_normalize
+    from pyspark.sql import SparkSession
 
 
     print(f"Fetching market data for ticker: {ticker}...")
