@@ -8,12 +8,12 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
 
   spark = SparkSession.builder.getOrCreate()
   df = spark.read.table(f"{catalog}.bronze.fact_news")
-  # max_value = df.agg(max("time_published")).collect()[0][0]   # <<< READD LATER
+  max_value = df.agg(max("time_published")).collect()[0][0]   # <<< READD LATER
   # print(max_value)
 
-  # cutoff = max_value #  # REPLACE W MAX TIME IN THE GOLD TABLE
+  cutoff = max_value #  # REPLACE W MAX TIME IN THE GOLD TABLE
 
-  cutoff = datetime(2026, 4, 13, 14, 0, 0) 
+  # cutoff = datetime(2026, 4, 13, 14, 0, 0) 
 
   max_date = convert_timestamp(cutoff)
 
