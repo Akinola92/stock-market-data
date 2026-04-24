@@ -6,7 +6,12 @@ def fetch_market_data(spark, ticker):
 
     print(f"Fetching market data for ticker: {ticker}...")
     url = f"https://api.massive.com/v2/snapshot/locale/us/markets/stocks/tickers/{ticker}"
-    params = {"apiKey": "HrYKI8FkciNmF1EnXAwjWw8C6ykpIgg3"}
+
+    spark = SparkSession.builder.getOrCreate()
+    dbutils = DBUtils(spark)  # ← instantiate dbutils explicitly
+    massive_api_key = dbutils.secrets.get(scope="az-kv-scope", key="massive-api-key")
+
+    params = {"apiKey": massive_api_key}
 
     response = requests.get(url, params=params)
     data = response.json()
