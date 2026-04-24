@@ -5,7 +5,7 @@ resources:
       run_as:
         service_principal_name: bd4095f2-4229-419f-b41d-db30bc4b0a24  # ← add this
       schedule:
-        quartz_cron_expression: "0 0 9-21 ? * MON-FRI"
+        quartz_cron_expression: "0 20 9-21 ? * MON-FRI"
         timezone_id: "Europe/London"
 
       tasks:
