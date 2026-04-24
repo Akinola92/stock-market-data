@@ -1,3 +1,47 @@
+def add_missing_columns(df, expected_columns):
+    """Add any missing columns as null to avoid errors when API doesn't return them."""
+    from pyspark.sql.functions import lit
+    for column, dtype in expected_columns.items():
+        if column not in df.columns:
+            print(f"Column '{column}' not found in data — adding as null {dtype}")
+            df = df.withColumn(column, lit(None).cast(dtype))
+    return df
+
+# Define all columns you expect from the API with their types
+EXPECTED_COLUMNS = {
+    "ticker.day.c": "double",
+    "ticker.day.dv": "double",
+    "ticker.day.h": "double",
+    "ticker.day.l": "double",
+    "ticker.day.o": "double",
+    "ticker.day.v": "double",
+    "ticker.day.vw": "double",
+    "ticker.min.av": "double",
+    "ticker.min.c": "double",
+    "ticker.min.dav": "double",
+    "ticker.min.dv": "double",
+    "ticker.min.h": "double",
+    "ticker.min.l": "double",
+    "ticker.min.n": "long",
+    "ticker.min.o": "double",
+    "ticker.min.t": "long",
+    "ticker.min.v": "double",
+    "ticker.min.vw": "double",
+    "ticker.prevDay.c": "double",
+    "ticker.prevDay.h": "double",
+    "ticker.prevDay.l": "double",
+    "ticker.prevDay.o": "double",
+    "ticker.prevDay.v": "double",
+    "ticker.prevDay.vw": "double",
+    "ticker.ticker": "string",
+    "ticker.todaysChange": "double",
+    "ticker.todaysChangePerc": "double",
+    "ticker.updated": "long",
+}
+
+
+
+
 def ingest_bronze_data(bronze_tbl):
 
     from pyspark.sql import SparkSession
@@ -13,6 +57,8 @@ def stock_market_bronze_to_silver_transformations(bronze_df):
     from pyspark.sql.functions import when, col, trim , from_unixtime
 
     print("Performing transformations on bronze data to prepare for silver layer...")
+
+    bronze_df = add_missing_columns(bronze_df, EXPECTED_COLUMNS)
 
     # Rename columns
     bronze_df_cols_renamed = bronze_df.withColumnRenamed("ticker.day.c" , "recent_closing_price") \
@@ -46,9 +92,26 @@ def stock_market_bronze_to_silver_transformations(bronze_df):
     .withColumnRenamed("ticker.updated" , "updated_datetime") 
 
     ## Add column indicating the row reports within or outside trading hours
-    bronze_table_column_added = bronze_df_cols_renamed.withColumn("within_trading_hours_flag", when((col("recent_volume_including_fractional_shares").isNull()) | (trim(col("recent_volume_including_fractional_shares")) == ""), "N")
-        .otherwise("Y"))
+    ## bronze_table_column_added = bronze_df_cols_renamed.withColumn("within_trading_hours_flag", when((col("recent_volume_including_fractional_shares").isNull()) | (trim(col("recent_volume_including_fractional_shares")) == ""), "N").otherwise("Y"))
     
+    from pyspark.sql.functions import when, col, trim, lit
+    # Check if column exists before referencing it
+    if "recent_volume_including_fractional_shares" in bronze_df_cols_renamed.columns:
+        bronze_table_column_added = bronze_df_cols_renamed.withColumn(
+            "within_trading_hours_flag",
+            when(
+                (col("recent_volume_including_fractional_shares").isNull()) |
+                (trim(col("recent_volume_including_fractional_shares")) == ""),
+                "N"
+            ).otherwise("Y")
+        )
+    else:
+        # Column doesn't exist yet — default to "N"
+        bronze_table_column_added = bronze_df_cols_renamed.withColumn(
+            "within_trading_hours_flag",
+            lit("N")
+        )
+
     ## Convert the timestamps to datetime format
 
     bronze_table_date_cols_converted = bronze_table_column_added.withColumn(
