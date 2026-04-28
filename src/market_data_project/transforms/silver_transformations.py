@@ -1,3 +1,6 @@
+from pyspark.sql.functions import col, floor, from_unixtime, unix_timestamp
+from pyspark.sql import DataFrame
+
 def add_missing_columns(df, expected_columns):
     """Add any missing columns as null to avoid errors when API doesn't return them."""
     from pyspark.sql.functions import lit
@@ -49,6 +52,14 @@ def ingest_bronze_data(bronze_tbl):
     bronze_df = spark.sql(f"SELECT * FROM {bronze_tbl}")
 
     return bronze_df
+
+def ingest_SQL_tbl(tbl_name):
+
+    from pyspark.sql import SparkSession
+    spark = SparkSession.builder.getOrCreate()
+    df = spark.sql(f"SELECT * FROM {tbl_name}")
+
+    return df
 
 
 
@@ -126,9 +137,142 @@ def stock_market_bronze_to_silver_transformations(bronze_df):
 
 
 
+def add_rounded_datetime_column(df: DataFrame, input_col: str, output_col: str = "rounded_datetime") -> DataFrame:
+    from pyspark.sql.functions import col, floor, from_unixtime, unix_timestamp
+
+    return df.withColumn(
+        output_col,
+        from_unixtime(
+            floor(unix_timestamp(col(input_col)) / (15 * 60)) * (15 * 60)
+        ).cast("timestamp")
+    )
+
+def add_price_1_hour_ago(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
+
+    df_current = df.alias("current")
+    df_lagged = df.alias("lagged")
+
+    return (
+        df_current.join(
+            df_lagged,
+            on=(
+                (col(f"current.{ticker_col}") == col(f"lagged.{ticker_col}")) &
+                (col(f"current.{timestamp_col}") == col(f"lagged.{timestamp_col}") + expr("INTERVAL 1 HOUR"))
+            ),
+            how="left"
+        )
+        .select(
+            col(f"current.*"),  # all original columns
+            col(f"lagged.{price_col}").alias("price_1_hour_ago")
+        )
+    )
+
+def one_hour_ago_return(df: DataFrame, starting_price_col: str, col_1h_ago_price_col: str) -> DataFrame:
+
+    from pyspark.sql.functions import col, expr
+    from pyspark.sql import functions as F
+
+    df = df.withColumn(f"return_1h", (col(f"{starting_price_col}") / F.nullif(F.col(f"{col_1h_ago_price_col}"), F.lit(0) ) ) - 1  )
+
+    return df
+
+
+def abs_return_1h(df: DataFrame, return_1h_col: str) -> DataFrame:
+
+    from pyspark.sql.functions import col, abs
+
+    df = df.withColumn(f"abs_return_1h", abs(col(f"{return_1h_col}")))
+
+    return df
+
+def rolling_avg_1h_move(df: DataFrame) -> DataFrame:
+
+    from pyspark.sql.functions import lag, col,lead
+    from pyspark.sql import functions as F
+    from pyspark.sql.window import Window
+
+    rolling_window_size = 20 * 26  ### <<< NEEDS ADJUSTING TO MAKE ACCURATE
+
+    # Rolling 20-day window per stock
+    rolling_window = (
+        Window
+        .partitionBy("ticker")
+        .orderBy("updated_datetime")
+        .rowsBetween(-rolling_window_size + 1, 0)
+    )
+
+    df = df.withColumn(
+        "rolling_avg_1h_move",
+        F.avg("abs_return_1h").over(rolling_window)
+    )
+
+    return df
+
+
+def rolling_volatility_1h(df: DataFrame) -> DataFrame:  
+
+    from pyspark.sql.functions import lag, col,lead
+    from pyspark.sql import functions as F
+    from pyspark.sql.window import Window
+
+    rolling_window_size = 20 * 26  ### <<< NEEDS ADJUSTING TO MAKE ACCURATE
+
+    # Rolling 20-day window per stock
+    rolling_window = (
+        Window
+        .partitionBy("ticker")
+        .orderBy("updated_datetime")
+        .rowsBetween(-rolling_window_size + 1, 0)
+    )
+
+    df = df.withColumn(
+        "rolling_volatility_1h",
+        F.stddev("abs_return_1h").over(rolling_window)
+    )
+
+    return df
+
+def move_z_score(df:DataFrame) -> DataFrame:
+    import pyspark.sql.functions as F
+    df = df.withColumn("move_z_score", F.col("return_1h") / F.nullif(F.col("rolling_volatility_1h"), F.lit(0)))
+    return df
 
 
 
+def abnormal_move_flag(df:DataFrame, z_score_threshold: float = 3.0) -> DataFrame:
+
+    import pyspark.sql.functions as F
+    df = df.withColumn("abnormal_move_flag", F.when(F.abs(F.col("move_z_score")) > z_score_threshold, 1).otherwise(0))
+    df = df.withColumn("abnormal_move_desc", F.when(F.col("move_z_score").isNull(), "Not enough history")
+                                            .when(F.abs(F.col("move_z_score")) >= 3, "Extreme")
+                                            .when(F.abs(F.col("move_z_score")) >= 2, "Abnormal")
+                                            .when(F.abs(F.col("move_z_score")) >= 1, "Elevated")
+                                            .otherwise("Normal"))
+
+    return df
+
+def n_window_prior_closing_price(df: DataFrame, n: int, closing_price_col: str, date_col: str) -> DataFrame:
+    from pyspark.sql.functions import lag, col,lead
+    from pyspark.sql.window import Window
+
+    print(f"Calculating {n}-window post closing price...")
+
+    window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}")
+
+    if n == 1:
+        col_name = "closing_price_15_mins_after"
+    if n == 2:
+        col_name = "closing_price_30_mins_after"
+    if n == 4:
+        col_name = "closing_price_1_hour_after"
+    if n == 16:
+        col_name = "closing_price_4_hours_after"
+    else:
+        col_name = f"windows_post_closing_price_{n}"
+
+    df = df.withColumn(col_name, lead(col(f"{closing_price_col}"), n, 0).over(window_spec))
+
+    return df
 
 
 def update_silver_delta_tbl(df, target_table):
