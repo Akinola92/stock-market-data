@@ -56,3 +56,6 @@ def main():
     .format("delta") \
     .mode("overwrite") \
     .saveAsTable(f"{args.catalog}.gold.pres_news_and_prices")
+
+if __name__ == "__main__":
+    main()
