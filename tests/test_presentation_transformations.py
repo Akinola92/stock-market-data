@@ -61,6 +61,7 @@ def test_select_columns_from_silver_stock_market_tbl_projects_expected_subset(sp
             to_timestamp('2026-04-29 10:00:00'),
             to_timestamp('2026-04-29 10:00:00'),
             to_timestamp('2026-04-29 10:00:00'),
+                        to_timestamp('2026-04-29 10:00:00'),
             1.0D, 2.0D, 3.0D, 4.0D, 5L, 6.0D, 7.0D, 8.0D,
             'EXTRA'
           )
@@ -69,6 +70,7 @@ def test_select_columns_from_silver_stock_market_tbl_projects_expected_subset(sp
           ingestion_date,
           updated_datetime,
           nearest_min_timestamp_at_the_start_of_the_aggregated_window,
+                    nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded,
           nearest_min_opening_price,
           nearest_min_closing_price,
           nearest_min_highest_price,
@@ -89,6 +91,7 @@ def test_select_columns_from_silver_stock_market_tbl_projects_expected_subset(sp
         "ingestion_date",
         "updated_datetime",
         "nearest_min_timestamp_at_the_start_of_the_aggregated_window",
+        "nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded",
         "nearest_min_opening_price",
         "nearest_min_closing_price",
         "nearest_min_highest_price",

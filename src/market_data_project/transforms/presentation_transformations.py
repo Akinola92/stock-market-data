@@ -7,6 +7,7 @@ def select_columns_from_silver_stock_market_tbl(df):
                    "ingestion_date", \
                    "updated_datetime", \
                    "nearest_min_timestamp_at_the_start_of_the_aggregated_window" , \
+                   "nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded", \
                     "nearest_min_opening_price", "nearest_min_closing_price", "nearest_min_highest_price" , \
                     "nearest_min_lowest_price", "nearest_min_number_of_transactions", \
                     "nearest_min_volume_including_fractional_shares" , "nearest_min_vol_traded_in_time_period" , \

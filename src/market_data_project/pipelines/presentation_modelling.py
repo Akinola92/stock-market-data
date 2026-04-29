@@ -23,7 +23,7 @@ def main():
     silver_table_df = add_rounded_datetime_column(silver_table_df, input_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window", output_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
     silver_table_df = select_columns_from_silver_stock_market_tbl(silver_table_df)
     silver_table_df = add_price_1_hour_ago(silver_table_df, timestamp_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded", price_col="nearest_min_closing_price", ticker_col="ticker")
-    silver_table_df = one_hour_ago_return(silver_table_df, starting_price_col="nearest_min_closing_price", col_1h_ago_price_col="price_1h_ago")
+    silver_table_df = one_hour_ago_return(silver_table_df, starting_price_col="nearest_min_closing_price", col_1h_ago_price_col="price_1_hour_ago")
     silver_table_df = abs_return_1h(silver_table_df, return_1h_col="return_1h")
     silver_table_df = rolling_avg_1h_move(silver_table_df)
     silver_table_df = rolling_volatility_1h(silver_table_df)
