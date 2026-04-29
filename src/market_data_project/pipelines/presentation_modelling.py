@@ -40,10 +40,18 @@ def main():
 
     news_data = ingest_SQL_tbl(f"{args.catalog}.bronze.fact_news")
 
+    ## Ingest dim ticker data 
+
+    dim_ticker = ingest_SQL_tbl(f"{args.catalog}.bronze.dim_ticker")
+
     # Round Date col (nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded)
     news_data = add_next_15min_datetime_column(news_data, "time_published", "time_published_rounded_to_next_15_mins")
     ## Join the Fact News table and Stock Silver Table on the ticker and rounded datetime column
     news_data = news_data.alias("news")
+    dim_ticker = dim_ticker.alias("tick")
+
+    news_data = news_data.join(dim_ticker, on=col("news.ticker") == col("tick.ticker"), how="left").drop(col("tick.ticker"))
+
     silver_table_df = silver_table_df.alias("prices")
 
     news_and_prices_joined = news_data.join(silver_table_df, 
