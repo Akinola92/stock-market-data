@@ -170,10 +170,16 @@ def add_price_1_hour_ago(df: DataFrame, timestamp_col: str, price_col: str, tick
 
 def one_hour_ago_return(df: DataFrame, starting_price_col: str, col_1h_ago_price_col: str) -> DataFrame:
 
-    from pyspark.sql.functions import col, expr
+    from pyspark.sql.functions import col
     from pyspark.sql import functions as F
 
-    df = df.withColumn(f"return_1h", (col(f"{starting_price_col}") / F.nullif(F.col(f"{col_1h_ago_price_col}"), F.lit(0) ) ) - 1  )
+    safe_denominator = F.when(F.col(f"{col_1h_ago_price_col}") == 0, F.lit(None)).otherwise(
+        F.col(f"{col_1h_ago_price_col}")
+    )
+    df = df.withColumn(
+        "return_1h",
+        (col(f"{starting_price_col}") / safe_denominator) - F.lit(1),
+    )
 
     return df
 
@@ -235,7 +241,10 @@ def rolling_volatility_1h(df: DataFrame) -> DataFrame:
 
 def move_z_score(df:DataFrame) -> DataFrame:
     import pyspark.sql.functions as F
-    df = df.withColumn("move_z_score", F.col("return_1h") / F.nullif(F.col("rolling_volatility_1h"), F.lit(0)))
+    safe_volatility = F.when(F.col("rolling_volatility_1h") == 0, F.lit(None)).otherwise(
+        F.col("rolling_volatility_1h")
+    )
+    df = df.withColumn("move_z_score", F.col("return_1h") / safe_volatility)
     return df
 
 
