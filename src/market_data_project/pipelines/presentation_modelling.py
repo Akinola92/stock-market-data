@@ -50,7 +50,7 @@ def main():
     news_data = news_data.alias("news")
     dim_ticker = dim_ticker.alias("tick")
 
-    news_data = news_data.join(dim_ticker, on=col("news.ticker") == col("tick.ticker"), how="left").drop(col("tick.ticker"))
+    news_data = news_data.join(dim_ticker, on=col("news.ticker") == col("tick.ticker"), how="left")
 
     silver_table_df = silver_table_df.alias("prices")
 
