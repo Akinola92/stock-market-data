@@ -148,6 +148,7 @@ def add_rounded_datetime_column(df: DataFrame, input_col: str, output_col: str =
     )
 
 def add_price_1_hour_ago(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
+    from pyspark.sql.functions import expr
 
     df_current = df.alias("current")
     df_lagged = df.alias("lagged")
@@ -251,8 +252,8 @@ def abnormal_move_flag(df:DataFrame, z_score_threshold: float = 3.0) -> DataFram
 
     return df
 
-def n_window_prior_closing_price(df: DataFrame, n: int, closing_price_col: str, date_col: str) -> DataFrame:
-    from pyspark.sql.functions import lag, col,lead
+def n_window_post_closing_price(df: DataFrame, n: int, closing_price_col: str, date_col: str) -> DataFrame:
+    from pyspark.sql.functions import col, lead
     from pyspark.sql.window import Window
 
     print(f"Calculating {n}-window post closing price...")
@@ -261,16 +262,16 @@ def n_window_prior_closing_price(df: DataFrame, n: int, closing_price_col: str, 
 
     if n == 1:
         col_name = "closing_price_15_mins_after"
-    if n == 2:
+    elif n == 2:
         col_name = "closing_price_30_mins_after"
-    if n == 4:
+    elif n == 4:
         col_name = "closing_price_1_hour_after"
-    if n == 16:
+    elif n == 16:
         col_name = "closing_price_4_hours_after"
     else:
         col_name = f"windows_post_closing_price_{n}"
 
-    df = df.withColumn(col_name, lead(col(f"{closing_price_col}"), n, 0).over(window_spec))
+    df = df.withColumn(col_name, lead(col(f"{closing_price_col}"), n).over(window_spec))
 
     return df
 

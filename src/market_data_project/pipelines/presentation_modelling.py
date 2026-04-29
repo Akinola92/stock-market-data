@@ -29,10 +29,10 @@ def main():
     silver_table_df = rolling_volatility_1h(silver_table_df)
     silver_table_df = move_z_score(silver_table_df)
     silver_table_df = abnormal_move_flag(silver_table_df)
-    silver_table_df = n_window_prior_closing_price(silver_table_df, n=1, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
-    silver_table_df = n_window_prior_closing_price(silver_table_df, n=2, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
-    silver_table_df = n_window_prior_closing_price(silver_table_df, n=4, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
-    silver_table_df = n_window_prior_closing_price(silver_table_df, n=16, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
+    silver_table_df = n_window_post_closing_price(silver_table_df, n=1, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
+    silver_table_df = n_window_post_closing_price(silver_table_df, n=2, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
+    silver_table_df = n_window_post_closing_price(silver_table_df, n=4, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
+    silver_table_df = n_window_post_closing_price(silver_table_df, n=16, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
     # Select price columns from transformed silver table 
     silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df)
 
