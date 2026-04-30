@@ -51,8 +51,15 @@ def main():
     dim_ticker = dim_ticker.alias("tick")
 
     news_data = news_data.join(dim_ticker, on=col("news.ticker_id") == col("tick.ticker_id"), how="left")
+    print("News data after joining with dim ticker:")
+    news_data.show()
+    print(news_data.printSchema())
 
     silver_table_df = silver_table_df.alias("prices")
+
+    print("Silver Table after transformations:")
+    silver_table_df.show()
+    print(silver_table_df.printSchema())
 
     news_and_prices_joined = news_data.join(silver_table_df, 
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")) &
