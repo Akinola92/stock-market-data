@@ -58,7 +58,7 @@ def main():
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")) &
                                             (col("tick.ticker") == col("prices.ticker")),
         how="inner"
-    ).drop("tick.ticker")
+    ).drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id")
 
     news_and_prices_joined.write \
     .format("delta") \
