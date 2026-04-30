@@ -48,7 +48,7 @@ def main():
     news_data = add_next_15min_datetime_column(news_data, "time_published", "time_published_rounded_to_next_15_mins")
     ## Join the Fact News table and Stock Silver Table on the ticker and rounded datetime column
     news_data = news_data.alias("news")
-    dim_ticker = dim_ticker.alias("tick")
+    dim_ticker = dim_ticker.withColumnRenamed("ticker", "ticker_dim").alias("tick") # avoid duplicate column name after join
 
     news_data = news_data.join(dim_ticker, on=col("news.ticker_id") == col("tick.ticker_id"), how="left")
     print("News data after joining with dim ticker:")
@@ -63,9 +63,9 @@ def main():
 
     news_and_prices_joined = news_data.join(silver_table_df, 
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")) &
-                                            (col("tick.ticker") == col("prices.ticker")),
+                                            (col("tick.ticker_dim") == col("prices.ticker")),
         how="inner"
-    ).drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id").drop("ticker")
+    ).drop("ticker_id")#.drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id").drop("ticker")
 
     print(news_and_prices_joined)
 
