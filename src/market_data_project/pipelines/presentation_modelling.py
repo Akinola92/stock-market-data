@@ -42,7 +42,7 @@ def main():
 
     ## Ingest dim ticker data 
 
-    dim_ticker = ingest_SQL_tbl(f"{args.catalog}.bronze.dim_ticker")
+    dim_ticker = ingest_SQL_tbl(f"{args.catalog}.bronze.dim_news_ticker_id_registry")
 
     # Round Date col (nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded)
     news_data = add_next_15min_datetime_column(news_data, "time_published", "time_published_rounded_to_next_15_mins")
