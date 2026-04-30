@@ -56,7 +56,7 @@ def main():
 
     news_and_prices_joined = news_data.join(silver_table_df, 
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")) &
-                                            (col("news.ticker") == col("prices.ticker")),
+                                            (col("tick.ticker") == col("prices.ticker")),
         how="inner"
     )
 
