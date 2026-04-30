@@ -60,6 +60,8 @@ def main():
         how="inner"
     ).drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id")
 
+    print(news_and_prices_joined)
+
     news_and_prices_joined.write \
     .format("delta") \
     .mode("overwrite") \
