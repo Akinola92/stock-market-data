@@ -34,7 +34,7 @@ def main():
     silver_table_df = n_window_post_closing_price(silver_table_df, n=4, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
     silver_table_df = n_window_post_closing_price(silver_table_df, n=16, closing_price_col = "nearest_min_closing_price", date_col="nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")
     # Select price columns from transformed silver table 
-    silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df)
+    silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df).alias("prices")
 
     ## Ingest Fact News Data
 
@@ -45,21 +45,12 @@ def main():
     dim_ticker = ingest_SQL_tbl(f"{args.catalog}.bronze.dim_news_ticker_id_registry")
 
     # Round Date col (nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded)
-    news_data = add_next_15min_datetime_column(news_data, "time_published", "time_published_rounded_to_next_15_mins")
-    ## Join the Fact News table and Stock Silver Table on the ticker and rounded datetime column
-    news_data = news_data.alias("news")
+    news_data = add_next_15min_datetime_column(news_data, "time_published", "time_published_rounded_to_next_15_mins").alias("news")
+
     dim_ticker = dim_ticker.withColumnRenamed("ticker", "ticker_dim").alias("tick") # avoid duplicate column name after join
 
     news_data = news_data.join(dim_ticker, on=col("news.ticker_id") == col("tick.ticker_id"), how="left")
-    print("News data after joining with dim ticker:")
-    news_data.show()
-    print(news_data.printSchema())
 
-    silver_table_df = silver_table_df.alias("prices")
-
-    print("Silver Table after transformations:")
-    silver_table_df.show()
-    print(silver_table_df.printSchema())
 
     news_and_prices_joined = news_data.join(silver_table_df, 
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded")) &
@@ -67,7 +58,6 @@ def main():
         how="inner"
     ).drop("ticker_id")#.drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id").drop("ticker")
 
-    print(news_and_prices_joined)
 
     news_and_prices_joined.write \
     .format("delta") \

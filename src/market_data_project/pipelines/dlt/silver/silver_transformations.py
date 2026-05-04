@@ -72,11 +72,17 @@ def transformed_silver():
 
 from pyspark.sql.functions import current_timestamp
 
+rules = {
+    "valid_published_date": "time_published IS NOT NULL",
+    "valid_sentiment_score": "overall_sentiment_score >= -1"
+} 
+
 @dlt.table(
     table_properties = {"quality": "silver"}, 
     comment = "Silver News Table",
     name = "news_silver"
 )
+@dlt.expect_all_or_drop(rules)
 def news_silver():
     #df = spark.read.table("LIVE.transformed_silver").withColumn("insert_date", current_timestamp())
     df = dlt.read_stream("transformed_silver").withColumn("insert_date", current_timestamp())
