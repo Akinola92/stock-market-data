@@ -25,6 +25,68 @@ def fetch_market_data(spark, ticker):
         # print(f"Fetching market data for ticker: {ticker}...")
 
 
+def fetch_market_data_v2(
+    spark,
+    ticker=None,
+    tickers=None,
+    order="asc",
+    limit=10,
+    sort="ticker",
+):
+    import requests
+    from pandas import json_normalize
+    from pyspark.sql import SparkSession
+    from pyspark.dbutils import DBUtils
+
+    spark = SparkSession.builder.getOrCreate()
+    dbutils = DBUtils(spark)
+    massive_api_key = dbutils.secrets.get(scope="az-kv-scope", key="massive-api-key")
+
+    if ticker and not tickers:
+        ticker_list = [ticker]
+    elif isinstance(tickers, str):
+        ticker_list = [t.strip().upper() for t in tickers.split(",") if t.strip()]
+    elif tickers:
+        ticker_list = [str(t).strip().upper() for t in tickers if str(t).strip()]
+    else:
+        raise ValueError("Provide either ticker='AAPL' or tickers=['AAPL', 'MSFT', ...].")
+
+    if len(ticker_list) == 1:
+        symbol = ticker_list[0]
+        print(f"Fetching market data for single ticker: {symbol}...")
+        url = f"https://api.massive.com/v2/snapshot/locale/us/markets/stocks/tickers/{symbol}"
+        params = {"apiKey": massive_api_key}
+    else:
+        print(f"Fetching market data for {len(ticker_list)} tickers via v3 snapshot...")
+        url = "https://api.massive.com/v3/snapshot"
+        params = {
+            "order": order,
+            "limit": int(limit),
+            "sort": sort,
+            "ticker.any_of": ",".join(ticker_list),
+            "apiKey": massive_api_key,
+        }
+
+    response = requests.get(url, params=params, timeout=30)
+    response.raise_for_status()
+    data = response.json()
+
+    if isinstance(data.get("results"), list):
+        flat = json_normalize(data["results"])
+        if "request_id" in data and "request_id" not in flat.columns:
+            flat["request_id"] = data["request_id"]
+        if "status" in data and "status" not in flat.columns:
+            flat["status"] = data["status"]
+    else:
+        flat = json_normalize(data)
+
+    if flat.empty:
+        raise ValueError("Massive API returned no rows for the provided ticker filter.")
+
+    df = spark.createDataFrame(flat.to_dict(orient="records"))
+    print("Market data fetched successfully.")
+    return df
+
 
 def add_ingestion_date(df):    
     import pyspark.sql.functions as F

@@ -15,10 +15,10 @@ def news_autoloader_bronze():
     #.option("cloudFiles.schemaHints", "title string, authors array<string>, banner_image string, category_within_source string, time_published string, summary string, source string, url string, overall_sentiment_label string, overall_sentiment_score double, sentiment array<struct<ticker: string, relevance_score: string, ticker_sentiment_label: string, ticker_sentiment_score: string>>, topics array<struct<relevance_score: string, topic: string>>")
     .option("cloudFiles.format", "json")
     .option("multiLine", "true")
-    .option("cloudFiles.schemaLocation", "/Volumes/prices_project/landing/news_external_vol/autoloader/schemas/")
+    .option("cloudFiles.schemaLocation", f"/Volumes/prices_project/landing/news_external_vol/{ticker}/autoloader/schemas/")
     .option("pathGlobFilter","*.json")
     .option("cloudFiles.schemaEvolutionMode","addNewColumns")
-    .load("/Volumes/prices_project/landing/news_external_vol/AAPL/")
+    .load(f"/Volumes/prices_project/landing/news_external_vol/{ticker}/")
     )
 
 
