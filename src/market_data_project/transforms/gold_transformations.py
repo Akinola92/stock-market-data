@@ -84,7 +84,13 @@ def filter_silver_df_for_daily_rank_eq_1(df):
     return filtered_df
 
 
-def n_day_rolling_volatility(df, n , date_col):
+def n_day_rolling_volatility(
+    df,
+    n,
+    date_col,
+    closing_price_col="recent_closing_price",
+    previous_day_closing_price_col="previous_day_closing_price",
+):
 
     from pyspark.sql.functions import lag, col , avg , round , stddev
     from pyspark.sql.window import Window
@@ -93,7 +99,13 @@ def n_day_rolling_volatility(df, n , date_col):
 
     window_spec = Window.partitionBy("ticker").orderBy(f"{date_col}").rowsBetween(-n, Window.currentRow)
 
-    df = df.withColumn(f"{n}_days_rolling_volatility", stddev((col("recent_closing_price") - col("previous_day_closing_price")) / col("previous_day_closing_price")).over(window_spec))
+    df = df.withColumn(
+        f"{n}_days_rolling_volatility",
+        stddev(
+            (col(f"{closing_price_col}") - col(f"{previous_day_closing_price_col}"))
+            / col(f"{previous_day_closing_price_col}")
+        ).over(window_spec),
+    )
 
     return df
 

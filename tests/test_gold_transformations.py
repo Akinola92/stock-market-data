@@ -11,6 +11,7 @@ from market_data_project.transforms.gold_transformations import (
     n_day_prior_closing_price,
     n_day_window_average_closing_price,
     n_day_window_average_volume_traded,
+    n_day_rolling_volatility,
     overnight_price_gap,
     relative_volume,
     select_columns_for_gold_fact_table,
@@ -130,6 +131,33 @@ def test_n_day_window_averages_compute_expected_values(spark):
     assert [r["2_days_average_closing_price"] for r in rows] == [100.0, 105.0, 115.0]
 
 
+def test_n_day_rolling_volatility_uses_custom_price_columns(spark):
+    df = spark.sql(
+        """
+        SELECT *
+        FROM VALUES
+          ('AAPL', to_date('2026-03-01'), 100.0D, 95.0D),
+          ('AAPL', to_date('2026-03-02'), 110.0D, 100.0D),
+          ('AAPL', to_date('2026-03-03'), 120.0D, 110.0D)
+        AS t(ticker, ingestion_date, todays_closing_price, yesterdays_closing_price)
+        """
+    )
+
+    out = n_day_rolling_volatility(
+        df,
+        n=2,
+        date_col="ingestion_date",
+        closing_price_col="todays_closing_price",
+        previous_day_closing_price_col="yesterdays_closing_price",
+    )
+
+    rows = out.orderBy("ingestion_date").select("2_days_rolling_volatility").collect()
+    assert rows[0]["2_days_rolling_volatility"] is None
+    assert rows[1]["2_days_rolling_volatility"] == pytest.approx(0.03349453174041542, rel=1e-6)
+    assert rows[2]["2_days_rolling_volatility"] is not None
+    assert rows[2]["2_days_rolling_volatility"] > 0
+
+
 def test_relative_volume_overnight_gap_amihud_and_return_pct(spark):
     df = spark.sql(
         """
@@ -141,10 +169,15 @@ def test_relative_volume_overnight_gap_amihud_and_return_pct(spark):
         """
     )
 
-    out = relative_volume(df)
-    out = overnight_price_gap(out)
-    out = daily_Amihud_Illiquidity_Ratio(out)
-    out = daily_return_pct(out)
+    out = relative_volume(df, "recent_volume_traded")
+    out = overnight_price_gap(out, "recent_opening_price", "previous_day_closing_price")
+    out = daily_Amihud_Illiquidity_Ratio(
+        out,
+        "recent_opening_price",
+        "recent_closing_price",
+        "recent_volume_traded",
+    )
+    out = daily_return_pct(out, "recent_closing_price", "previous_day_closing_price")
 
     rows = {r["ticker"]: r for r in out.collect()}
 
