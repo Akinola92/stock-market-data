@@ -5,6 +5,7 @@ from market_data_project.transforms.bronze_transformations import (
     add_ingestion_date,
     fetch_market_data_v2,
     write_to_bronze,
+    write_to_bronze_v2
 )
 
 
@@ -25,7 +26,7 @@ def main():
 
     df = fetch_market_data_v2(spark=spark, tickers=tickers)
     df = add_ingestion_date(df)
-    write_to_bronze(df, spark=spark, target_table=full_table_name)
+    write_to_bronze_v2(df, spark=spark, target_table=full_table_name, merge_col = "last_minute.last_updated")
 
 
 if __name__ == "__main__":

@@ -124,31 +124,31 @@ def overall_average_closing_price(df,  closing_price_column, date_col):
 
     return df
 
-def relative_volume(df):
+def relative_volume(df, vol_column):
     from pyspark.sql.functions import col , round
 
     print("Calculating relative volume...")
 
-    df = df.withColumn(f"relative_volume", col("recent_volume_traded") / col("average_volume_traded") )
+    df = df.withColumn(f"relative_volume", col(f"{vol_column}") / col("average_volume_traded") )
 
     return df
 
-def overnight_price_gap(df):
+def overnight_price_gap(df, todays_opening_price_column, previous_day_closing_price_column):
     from pyspark.sql.functions import col , round
 
     print("Calculating overnight price gap percentage...")
 
-    df = df.withColumn(f"overnight_price_gap_pct", ((   col("recent_opening_price") - col("previous_day_closing_price") )/ col("previous_day_closing_price") ) * 100 )
+    df = df.withColumn(f"overnight_price_gap_pct", ((   col(f"{todays_opening_price_column}") - col(f"{previous_day_closing_price_column}") )/ col(f"{previous_day_closing_price_column}") ) * 100 )
 
     return df
 
 
-def daily_Amihud_Illiquidity_Ratio(df):
+def daily_Amihud_Illiquidity_Ratio(df, opening_price_col, closing_price_col, volume_column):
     from pyspark.sql.functions import col , round
 
     print("Calculating daily Amihud Illiquidity Ratio...")
 
-    df = df.withColumn("daily_Amihud_Illiquidity_Ratio", ( (   col("recent_closing_price") - col("recent_opening_price") )/ col("recent_opening_price") ) / col("recent_volume_traded") )
+    df = df.withColumn("daily_Amihud_Illiquidity_Ratio", ( (   col(f"{closing_price_col}") - col(f"{opening_price_col}") )/ col(f"{opening_price_col}") ) / col(f"{volume_column}") )
 
     return df
 
@@ -165,13 +165,13 @@ def daily_Amihud_Illiquidity_Ratio_rank(df):
 
     return df
 
-def daily_return_pct(df):
+def daily_return_pct(df, todays_closing_price_col, previous_day_closing_price_col):
     from pyspark.sql.functions import col , round
     from pyspark.sql.window import Window
 
     print("Calculating daily return percentage...")
 
-    df = df.withColumn("daily_return_pct", ((   col("recent_closing_price") - col("previous_day_closing_price") )/ col("previous_day_closing_price") ) * 100 )
+    df = df.withColumn("daily_return_pct", ((   col(f"{todays_closing_price_col}") - col(f"{previous_day_closing_price_col}") )/ col(f"{previous_day_closing_price_col}") ) * 100 )
     
     return df
 
@@ -189,6 +189,41 @@ def select_columns_for_gold_fact_table(df):
                    "recent_volume_including_fractional_shares", \
                    "recent_volume_weighted_average_price", \
                    "previous_day_closing_price", \
+                   "daily_Amihud_Illiquidity_Ratio", \
+                   "illiquidity_rank", \
+                   "daily_return_pct", \
+                   "overall_average_closing_price", \
+                   "2_days_average_closing_price", \
+                   "3_days_average_closing_price", \
+                   "4_days_average_closing_price", \
+                   "5_days_average_closing_price", \
+                   "average_volume_traded", \
+                   "2_days_average_volume_traded", \
+                   "3_days_average_volume_traded", \
+                   "4_days_average_volume_traded", \
+                   "5_days_average_volume_traded", \
+                   "3_days_rolling_volatility", \
+                   "4_days_rolling_volatility", \
+                   "5_days_rolling_volatility", \
+                   "relative_volume", \
+                   "overnight_price_gap_pct")
+
+    return df
+
+
+def select_columns_for_multi_ticker_gold_fact_table(df):
+
+    df = df.select("ingestion_date", \
+                   "date_format_ingestion_date", \
+                   "ticker", \
+                   "todays_closing_price", \
+                   "todays_opening_price", \
+                   "todays_highest_price", \
+                   "todays_lowest_price", \
+                   "todays_volume_traded", \
+                   #"todays_volume_including_fractional_shares", \
+                   #"todays_volume_weighted_average_price", \
+                   "yesterdays_closing_price", \
                    "daily_Amihud_Illiquidity_Ratio", \
                    "illiquidity_rank", \
                    "daily_return_pct", \
@@ -268,6 +303,61 @@ def load_data_into_gold_daily_fact_table(df, catalog):
         raise Exception(f"Failed to write data to {gold_fact_table}: {e}") from e    
 
 
+def load_data_into_multi_ticker_gold_daily_fact_table(df, catalog):
+
+    import pyspark.sql.functions as F
+    from pyspark.sql import SparkSession
+    
+    spark = SparkSession.builder.getOrCreate()
+
+    # Create Gold schema if it doesn't exist
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.gold")
+
+
+    gold_fact_table = f"{catalog}.gold.fact_daily_stock_market_multi_ticker"
+
+    ## Load attempt
+    try:
+        if not spark.catalog.tableExists(gold_fact_table):
+            # Initialize the target table on first run.
+
+            print(f"Table {gold_fact_table} does not exist. Creating new table and writing data.")
+            print("")
+            df.write.format("delta").mode("append").saveAsTable(gold_fact_table)
+        else:
+            from delta.tables import DeltaTable
+
+            # Align source schema to target: add any missing columns as null so the
+            # merge doesn't fail on schema mismatches (e.g. ticker.day.dv absent in API response).
+
+            print(f"Table {gold_fact_table} already exists. Merging new data with existing table.")
+            print("")
+            target_columns = [f.name for f in spark.table(gold_fact_table).schema.fields]
+            source_columns = df.columns
+            for col in target_columns:
+                if col not in source_columns:
+                    df = df.withColumn(col, F.lit(None).cast("string"))
+
+            merge_condition = (
+                "target.`date_format_ingestion_date` = source.`date_format_ingestion_date` "
+                "AND target.`ticker` = source.`ticker`"
+            )
+
+            (
+                DeltaTable.forName(spark, gold_fact_table)
+                .alias("target")
+                .merge(df.alias("source"), merge_condition)
+                .whenNotMatchedInsertAll()
+                .whenMatchedUpdateAll()
+                .execute()
+            )
+            print("Data successfully written to Gold Delta Table.")
+            print("")
+            # display(df)
+            df.show()
+
+    except Exception as e:
+        raise Exception(f"Failed to write data to {gold_fact_table}: {e}") from e    
 
 
 

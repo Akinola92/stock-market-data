@@ -43,7 +43,44 @@ EXPECTED_COLUMNS = {
 }
 
 
+def rename_columns(df): 
 
+    df = df.withColumnRenamed("last_minute.open" , "recent_min_opening_price") \
+         .withColumnRenamed("last_minute.close","recent_min_closing_price") \
+         .withColumnRenamed("last_minute.high","recent_min_highest_price") \
+         .withColumnRenamed("last_minute.low","recent_min_lowest_price") \
+         .withColumnRenamed("last_minute.last_updated","recent_min_updated_datetime") \
+         .withColumnRenamed("last_minute.transactions","recent_min_transactions") \
+         .withColumnRenamed("last_minute.volume","recent_min_volume_traded") \
+         .withColumnRenamed("session.change","todays_price_change") \
+         .withColumnRenamed("session.last_updated","todays_updated_datetime") \
+         .withColumnRenamed("session.change_percent","todays_change_percent") \
+         .withColumnRenamed("session.close","todays_closing_price") \
+         .withColumnRenamed("session.high","todays_highest_price") \
+         .withColumnRenamed("session.low","todays_lowest_price") \
+         .withColumnRenamed("session.volume","todays_volume_traded") \
+         .withColumnRenamed("session.previous_close","yesterdays_closing_price")
+    
+    return df
+
+def select_needed_columns(df):
+    df = df.select("yesterdays_closing_price", "ticker","market_status","name", "recent_min_opening_price","recent_min_closing_price" , "recent_min_highest_price", "recent_min_lowest_price", "recent_min_updated_datetime" , "recent_min_transactions" , "recent_min_volume_traded", "todays_price_change" , "todays_updated_datetime" , "todays_change_percent" , "todays_closing_price", "todays_highest_price" , "todays_lowest_price" , "ingestion_date")
+    return df
+
+def convert_time_col_to_datetime_format(df, column_name):
+    from pyspark.sql.functions import col, floor, from_unixtime, unix_timestamp
+    df = df.withColumn(column_name,  from_unixtime(col(column_name) / 1_000_000_000).cast("timestamp"))
+    return df
+
+def add_rounded_datetime_column(df: DataFrame, input_col: str, output_col: str = "rounded_datetime") -> DataFrame:
+    from pyspark.sql.functions import col, floor, from_unixtime, unix_timestamp
+
+    return df.withColumn(
+        output_col,
+        from_unixtime(
+            floor(unix_timestamp(col(input_col)) / (15 * 60)) * (15 * 60)
+        ).cast("timestamp")
+    )
 
 def ingest_bronze_data(bronze_tbl):
 
@@ -198,7 +235,7 @@ def rolling_avg_1h_move(df: DataFrame) -> DataFrame:
     from pyspark.sql import functions as F
     from pyspark.sql.window import Window
 
-    rolling_window_size = 20 * 26  ### <<< NEEDS ADJUSTING TO MAKE ACCURATE
+    rolling_window_size = 20 * 26  ### <<< NEEDS ADJUSTING 
 
     # Rolling 20-day window per stock
     rolling_window = (
@@ -285,7 +322,7 @@ def n_window_post_closing_price(df: DataFrame, n: int, closing_price_col: str, d
     return df
 
 
-def update_silver_delta_tbl(df, target_table):
+def update_silver_delta_tbl(df, target_table, merge_col):
     import pyspark.sql.functions as F
     from pyspark.sql import SparkSession
     spark = SparkSession.builder.getOrCreate()
@@ -316,8 +353,8 @@ def update_silver_delta_tbl(df, target_table):
                     df = df.withColumn(col, F.lit(None).cast("string"))
 
             merge_condition = (
-                "target.`nearest_min_timestamp_at_the_start_of_the_aggregated_window` = source.`nearest_min_timestamp_at_the_start_of_the_aggregated_window` "
-                "AND target.`ticker` = source.`ticker`"
+                f"target.`{merge_col}` = source.`{merge_col}` "
+                f"AND target.`ticker` = source.`ticker`"
             )
 
             (

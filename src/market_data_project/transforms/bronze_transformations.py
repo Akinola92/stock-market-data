@@ -139,3 +139,55 @@ def write_to_bronze(df, spark, target_table):
     
     # print(f"Writing DataFrame to bronze layer table: {target_table}...")
 
+def parse_table_name(table_string):
+    parts = table_string.split('.')
+    return {
+        "catalog": parts[0],
+        "schema":  parts[1],
+        "table":   parts[2]
+    }
+
+def write_to_bronze_v2(df, target_table, spark, merge_col):
+    
+    import pyspark.sql.functions as F
+    parsed = parse_table_name(target_table)
+
+    target_schema = f'{parsed["catalog"]}.{parsed["schema"]}'
+
+
+    # Use a UC table so storage auth is handled by Unity Catalog.
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS {target_schema}")
+
+    print("Attempting to write to Data Lake...")
+
+    try:
+        if not spark.catalog.tableExists(target_table):
+            # Initialize the target table on first run.
+            df.write.format("delta").mode("append").saveAsTable(target_table)
+        else:
+            from delta.tables import DeltaTable
+
+            # Align source schema to target: add any missing columns as null so the
+            # merge doesn't fail on schema mismatches (e.g. ticker.day.dv absent in API response).
+            target_columns = [f.name for f in spark.table(target_table).schema.fields]
+            source_columns = df.columns
+            for col in target_columns:
+                if col not in source_columns:
+                    df = df.withColumn(col, F.lit(None).cast("string"))
+
+            merge_condition = (
+                f"target.`{merge_col}` = source.`{merge_col}` "
+                f"AND target.`ticker` = source.`ticker`"
+            )
+
+            (
+                DeltaTable.forName(spark, target_table)
+                .alias("target")
+                .merge(df.alias("source"), merge_condition)
+                .whenNotMatchedInsertAll()
+                .execute()
+            )
+        print("Data successfully written to Data Lake.")
+    except Exception as e:
+        raise Exception(f"Failed to write data to {target_table}: {e}") from e
+        

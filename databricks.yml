@@ -18,7 +18,7 @@ variables:
   schema:
     default: bronze
   table:
-    default: stock_market_data
+    default: multi_stock_market_data
 
 
 targets:
