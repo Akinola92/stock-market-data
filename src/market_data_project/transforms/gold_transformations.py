@@ -264,6 +264,7 @@ def load_data_into_gold_daily_fact_table(df, catalog):
     
     spark = SparkSession.builder.getOrCreate()
 
+
     # Create Gold schema if it doesn't exist
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS {catalog}.gold")
 
@@ -327,6 +328,11 @@ def load_data_into_multi_ticker_gold_daily_fact_table(df, catalog):
 
 
     gold_fact_table = f"{catalog}.gold.fact_daily_stock_market_multi_ticker"
+
+    print("transformed silver table:")
+    print(df)
+    print("")
+
 
     ## Load attempt
     try:

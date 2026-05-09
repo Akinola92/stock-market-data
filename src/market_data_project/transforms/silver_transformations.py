@@ -64,7 +64,7 @@ def rename_columns(df):
     return df
 
 def select_needed_columns(df):
-    df = df.select("yesterdays_closing_price", "ticker","market_status","name", "recent_min_opening_price","recent_min_closing_price" , "recent_min_highest_price", "recent_min_lowest_price", "recent_min_updated_datetime" , "recent_min_transactions" , "recent_min_volume_traded", "todays_price_change" , "todays_updated_datetime" , "todays_change_percent" , "todays_closing_price", "todays_highest_price" , "todays_lowest_price" , "ingestion_date")
+    df = df.select("yesterdays_closing_price", "ticker","market_status","name", "recent_min_opening_price","recent_min_closing_price" , "recent_min_highest_price", "recent_min_lowest_price", "recent_min_updated_datetime" , "recent_min_transactions" , "recent_min_volume_traded", "todays_price_change" , "todays_updated_datetime" , "todays_change_percent" , "todays_closing_price", "todays_highest_price" , "todays_lowest_price" , "todays_volume_traded" , "ingestion_date")
     return df
 
 def convert_time_col_to_datetime_format(df, column_name):
