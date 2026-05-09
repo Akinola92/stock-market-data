@@ -30,7 +30,7 @@ targets:
     variables:
       catalog: prices_project_dev
       schema: bronze
-      table: stock_market_data
+      table: multi_stock_market_data # stock_market_data
 
   uat:
     workspace:
@@ -47,4 +47,4 @@ targets:
     variables:
       catalog: prices_project_prod
       schema: bronze
-      table: stock_market_data
+      table: multi_stock_market_data # stock_market_data
