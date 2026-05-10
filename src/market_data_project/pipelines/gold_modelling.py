@@ -47,6 +47,10 @@ def main():
     df = daily_Amihud_Illiquidity_Ratio_rank(df)
     df = daily_return_pct(df, "todays_closing_price", "yesterdays_closing_price")
     df = select_columns_for_multi_ticker_gold_fact_table(df)
+    print("*****")
+    print("Transformed Silver Tbl")
+    df.show()
+    print("*****")
     load_data_into_multi_ticker_gold_daily_fact_table(df, catalog=args.catalog) 
 
 
