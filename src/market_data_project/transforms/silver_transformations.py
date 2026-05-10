@@ -55,6 +55,7 @@ def rename_columns(df):
          .withColumnRenamed("session.change","todays_price_change") \
          .withColumnRenamed("session.last_updated","todays_updated_datetime") \
          .withColumnRenamed("session.change_percent","todays_change_percent") \
+         .withColumnRenamed("session.open","todays_opening_price") \
          .withColumnRenamed("session.close","todays_closing_price") \
          .withColumnRenamed("session.high","todays_highest_price") \
          .withColumnRenamed("session.low","todays_lowest_price") \
