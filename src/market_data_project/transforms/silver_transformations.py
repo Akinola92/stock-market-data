@@ -167,8 +167,8 @@ def stock_market_bronze_to_silver_transformations(bronze_df):
     "nearest_min_timestamp_at_the_start_of_the_aggregated_window",
     from_unixtime(col("nearest_min_timestamp_at_the_start_of_the_aggregated_window") / 1000).cast("timestamp")) \
     .withColumn(
-    "updated_datetime",
-    from_unixtime(col("updated_datetime") / 1_000_000_000).cast("timestamp")) \
+    "todays_updated_datetime",
+    from_unixtime(col("todays_updated_datetime") / 1_000_000_000).cast("timestamp")) \
     .sort("ingestion_date", ascending=False)
 
     return bronze_table_date_cols_converted
@@ -242,7 +242,7 @@ def rolling_avg_1h_move(df: DataFrame) -> DataFrame:
     rolling_window = (
         Window
         .partitionBy("ticker")
-        .orderBy("updated_datetime")
+        .orderBy("todays_updated_datetime")
         .rowsBetween(-rolling_window_size + 1, 0)
     )
 
@@ -266,7 +266,7 @@ def rolling_volatility_1h(df: DataFrame) -> DataFrame:
     rolling_window = (
         Window
         .partitionBy("ticker")
-        .orderBy("updated_datetime")
+        .orderBy("todays_updated_datetime")
         .rowsBetween(-rolling_window_size + 1, 0)
     )
 
