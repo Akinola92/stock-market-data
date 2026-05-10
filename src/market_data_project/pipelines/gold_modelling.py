@@ -14,7 +14,7 @@ def main():
     print("Starting Gold Processing Pipeline...")
     # gold_catalog = f"{args.catalog}"
 
-
+    print(f"Loading data from silver table: {args.catalog}.silver.{args.table}")
     df = load_table(f"{args.catalog}.silver.{args.table}")
     df.show()
     df = convert_datetime_col_to_date(df, "ingestion_date")
