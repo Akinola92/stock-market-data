@@ -16,6 +16,7 @@ def main():
 
 
     df = load_table(f"{args.catalog}.silver.{args.table}")
+    df.show()
     df = convert_datetime_col_to_date(df, "ingestion_date")
     df = create_daily_rank_col(df)
     df = filter_silver_df_for_daily_rank_eq_1(df)
