@@ -17,7 +17,19 @@ def select_columns_from_silver_stock_market_tbl(df):
 
 def select_price_cols_from_transformed_silver_tbl(df: DataFrame) -> DataFrame:
 
-    return df.select("ticker", "nearest_min_closing_price", "nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded" , "closing_price_15_mins_after" , "closing_price_30_mins_after" , "closing_price_1_hour_after" , "closing_price_4_hours_after", "return_1h", "abs_return_1h", "rolling_avg_1h_move", "rolling_volatility_1h", "move_z_score", "abnormal_move_flag", "abnormal_move_desc")
+    return df.select("ticker", \
+                     "recent_min_closing_price", \
+                     "recent_min_updated_datetime_15_min_rounded" , \
+                        "closing_price_15_mins_after" , \
+                        "closing_price_30_mins_after" , \
+                        "closing_price_1_hour_after" , \
+                        "closing_price_4_hours_after", \
+                        "return_1h", \
+                        "abs_return_1h", \
+                        "rolling_avg_1h_move", \
+                        "rolling_volatility_1h", \
+                        "move_z_score", \
+                        "abnormal_move_flag", "abnormal_move_desc")
 
 
 
