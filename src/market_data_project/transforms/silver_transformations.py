@@ -163,12 +163,14 @@ def stock_market_bronze_to_silver_transformations(bronze_df):
 
     ## Convert the timestamps to datetime format
 
+    timestamp_col = "todays_updated_datetime" if "todays_updated_datetime" in bronze_table_column_added.columns else "updated_datetime"
+
     bronze_table_date_cols_converted = bronze_table_column_added.withColumn(
     "nearest_min_timestamp_at_the_start_of_the_aggregated_window",
     from_unixtime(col("nearest_min_timestamp_at_the_start_of_the_aggregated_window") / 1000).cast("timestamp")) \
     .withColumn(
-    "todays_updated_datetime",
-    from_unixtime(col("todays_updated_datetime") / 1_000_000_000).cast("timestamp")) \
+    timestamp_col,
+    from_unixtime(col(timestamp_col) / 1_000_000_000).cast("timestamp")) \
     .sort("ingestion_date", ascending=False)
 
     return bronze_table_date_cols_converted
@@ -238,11 +240,13 @@ def rolling_avg_1h_move(df: DataFrame) -> DataFrame:
 
     rolling_window_size = 20 * 26  ### <<< NEEDS ADJUSTING 
 
+    timestamp_col = "todays_updated_datetime" if "todays_updated_datetime" in df.columns else "updated_datetime"
+
     # Rolling 20-day window per stock
     rolling_window = (
         Window
         .partitionBy("ticker")
-        .orderBy("todays_updated_datetime")
+        .orderBy(timestamp_col)
         .rowsBetween(-rolling_window_size + 1, 0)
     )
 
@@ -262,11 +266,13 @@ def rolling_volatility_1h(df: DataFrame) -> DataFrame:
 
     rolling_window_size = 20 * 26  ### <<< NEEDS ADJUSTING TO MAKE ACCURATE
 
+    timestamp_col = "todays_updated_datetime" if "todays_updated_datetime" in df.columns else "updated_datetime"
+
     # Rolling 20-day window per stock
     rolling_window = (
         Window
         .partitionBy("ticker")
-        .orderBy("todays_updated_datetime")
+        .orderBy(timestamp_col)
         .rowsBetween(-rolling_window_size + 1, 0)
     )
 
