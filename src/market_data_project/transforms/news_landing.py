@@ -108,7 +108,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
         # Test one raw request and print the full response
         test = requests.get(
             f"https://www.alphavantage.co/query?function=NEWS_SENTIMENT"
-            f"&tickers=MSFT&apikey={alphavantage_api_key}&limit=5"
+            f"&tickers=MSFT&apikey={api}&limit=5"
             f"&time_from={cutoff_map.get('MSFT', DEFAULT_TIME_FROM)}"
         ).json()
         print(f"Test response keys: {list(test.keys())}")
