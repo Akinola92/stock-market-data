@@ -151,14 +151,13 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
     current_datetime = datetime.now().strftime(fmt)
 
     file_name = f"alphavantage_news_date_{current_datetime}"
-
     volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
     file_path = f"{volume_path}/{file_name}.json"
 
+    # ✅ Convert Spark DataFrame → Python list of dicts, then serialise
+    data_as_json = json.dumps(data.toJSON().collect())
 
-
-    # ✅ Use dbutils instead
-    dbutils.fs.put(file_path, json.dumps(data), overwrite=True)
+    dbutils.fs.put(file_path, data_as_json, overwrite=True)
 
     # Create folder(s) if they don't exist
     #os.makedirs(f"/Volumes/prices_project/landing/news_external_vol/{ticker}", exist_ok=True)
