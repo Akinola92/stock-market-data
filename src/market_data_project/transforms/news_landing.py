@@ -140,6 +140,11 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
     from datetime import datetime
     import os
     import json
+    from pyspark.dbutils import DBUtils 
+    from pyspark.sql import SparkSession
+
+    spark = SparkSession.builder.getOrCreate() 
+    dbutils = DBUtils(spark)  # ← instantiate dbutils explicitly
 
     fmt="%Y_%m_%d_%H_%M_%S"
 
@@ -147,13 +152,21 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
 
     file_name = f"alphavantage_news_date_{current_datetime}"
 
+    volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
+    file_path = f"{volume_path}/{file_name}.json"
+
+
+
+    # ✅ Use dbutils instead
+    dbutils.fs.put(file_path, json.dumps(data), overwrite=True)
+
     # Create folder(s) if they don't exist
     #os.makedirs(f"/Volumes/prices_project/landing/news_external_vol/{ticker}", exist_ok=True)
-    os.makedirs(f"/Volumes/prices_project/landing/NEW_news_external_vol", exist_ok=True)
+    #os.makedirs(f"/Volumes/prices_project/landing/NEW_news_external_vol", exist_ok=True)
 
     #with open(f"/Volumes/prices_project/landing/news_external_vol/{ticker}/{file_name}.json", "w") as f:
-    with open(f"/Volumes/prices_project/landing/NEW_news_external_vol/{file_name}.json", "w") as f:
-        json.dump(data, f, indent=4)
+    #with open(f"/Volumes/prices_project/landing/NEW_news_external_vol/{file_name}.json", "w") as f:
+    #    json.dump(data, f, indent=4)
 
 
 
