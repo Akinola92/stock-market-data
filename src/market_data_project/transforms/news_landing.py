@@ -102,7 +102,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
             for row in ticker_cutoff_df.collect()
         }
 
-        print(f"API key present: {bool(alphavantage_api_key)}")
+        print(f"API key present: {bool(api)}")
         print(f"Cutoff map: {cutoff_map}")
 
         # Test one raw request and print the full response
