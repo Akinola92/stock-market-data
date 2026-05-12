@@ -135,7 +135,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
         raise TypeError(f"ticker must be a str or list, got {type(ticker).__name__}")
 
   #### Will have to update the DLT pipeline to ingest this schema instead (filtered dee)
-
+"""
 def save_data_to_landing_zone(data, ticker="AAPL"):
     from datetime import datetime
     import os
@@ -166,6 +166,42 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
     #with open(f"/Volumes/prices_project/landing/news_external_vol/{ticker}/{file_name}.json", "w") as f:
     #with open(f"/Volumes/prices_project/landing/NEW_news_external_vol/{file_name}.json", "w") as f:
     #    json.dump(data, f, indent=4)
+"""
 
+def save_data_to_landing_zone(data, ticker="AAPL"):
+    from datetime import datetime
+    import json
+    from pyspark.dbutils import DBUtils
+    from pyspark.sql import SparkSession, DataFrame
+
+    spark = SparkSession.builder.getOrCreate()
+    dbutils = DBUtils(spark)
+
+    fmt = "%Y_%m_%d_%H_%M_%S"
+    current_datetime = datetime.now().strftime(fmt)
+
+    file_name = f"alphavantage_news_date_{current_datetime}"
+    volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
+    file_path = f"{volume_path}/{file_name}.json"
+
+    # Handle Spark DataFrame
+    if isinstance(data, DataFrame):
+        data_as_json = json.dumps(
+            [json.loads(row) for row in data.toJSON().collect()]
+        )
+
+    # Handle raw JSON dict (single ticker API response)
+    elif isinstance(data, dict):
+        data_as_json = json.dumps(data.get("feed", []))
+
+    # Handle already-parsed list of records
+    elif isinstance(data, list):
+        data_as_json = json.dumps(data)
+
+    else:
+        raise TypeError(f"Unsupported data type: {type(data).__name__}. Expected DataFrame, dict, or list.")
+
+    dbutils.fs.put(file_path, data_as_json, overwrite=True)
+    print(f"Saved to: {file_path}")
 
 
