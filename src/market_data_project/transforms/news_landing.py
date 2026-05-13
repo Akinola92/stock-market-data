@@ -34,6 +34,8 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
     from pyspark.sql import SparkSession
     from pyspark.sql import functions as F
     import pandas as pd
+    import time
+
 
     spark = SparkSession.builder.getOrCreate()
 
@@ -125,6 +127,9 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
             try:
                 time_from = cutoff_map.get(t, DEFAULT_TIME_FROM)
                 print(f"Fetching {t} | time_from: {time_from}")
+                
+                time.sleep(1.2)  # slightly over 1s to be safe against clock skew
+                
                 df_t = fetch_single(t, time_from=time_from)
 
                 if not df_t.empty:
@@ -133,6 +138,10 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
                 else:
                     print(f"  No new articles returned for {t}")
 
+            except RuntimeError as e:
+                # Rate limit is fatal — no point continuing the loop
+                print(f"Warning: failed to fetch data for {t}: {e}")
+                raise
             except Exception as e:
                 print(f"Warning: failed to fetch data for {t}: {e}")
                 continue
