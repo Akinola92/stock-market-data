@@ -52,6 +52,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
         if no cutoff is available for this ticker.
         """
         formatted = format_tickers(ticker_str)
+        print(f"  Raw ticker: '{ticker_str}' → formatted: '{formatted}'")  # ADD THIS
         url = (
             f'https://www.alphavantage.co/query'
             f'?function=NEWS_SENTIMENT'
