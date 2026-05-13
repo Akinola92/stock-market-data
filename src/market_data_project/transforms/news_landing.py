@@ -111,6 +111,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
             f"&tickers=MSFT&apikey={api}&limit=5"
             f"&time_from={cutoff_map.get('MSFT', DEFAULT_TIME_FROM)}"
         ).json()
+        print(f"Test response: {test}")
         print(f"Test response keys: {list(test.keys())}")
         print(f"Feed length: {len(test.get('feed', []))}")
 
