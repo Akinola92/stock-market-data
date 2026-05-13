@@ -256,11 +256,11 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
 
     if data_type == "DataFrame":
         # Could be Spark or Pandas — handle both
-        if hasattr(data, "toJSON"):
-            # Spark DataFrame
-            print("Detected Spark DataFrame")
+        if hasattr(data, "toPandas"):
+            # Spark DataFrame (classic or Connect) — convert via pandas
+            print("Detected Spark DataFrame, converting via toPandas()")
             data_as_json = json.dumps(
-                [json.loads(row) for row in data.toJSON().collect()]
+                json.loads(data.toPandas().to_json(orient="records"))
             )
         else:
             # Pandas DataFrame
