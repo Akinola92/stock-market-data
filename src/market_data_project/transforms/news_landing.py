@@ -61,9 +61,13 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
             f'&limit={limit}'
             f'&time_from={time_from}'
         )
+        print(f"  URL: {url}")
         r = requests.get(url)
+        print(f"  Response: {r}" )
         data = r.json()
+        print(f"  Raw response for {ticker_str}: {data}")
         feed = data.get("feed", [])
+        print(f"  Parsed feed for {ticker_str}: {feed}")
         return pd.DataFrame(feed)
 
     # --- Single ticker: fetch and return raw JSON (original behaviour) ---
