@@ -25,7 +25,7 @@ def main():
     tickers= ["AAPL", "MSFT"]
 
     df = get_alphavantage_news_data(api=alphavantage_api_key, ticker=tickers, catalog=args.catalog)
-    save_data_to_landing_zone(data=df)
+    save_data_to_landing_zone(data=df,catalog=args.catalog)
 
 
 if __name__ == "__main__":

@@ -234,7 +234,7 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
 """
 
 
-def save_data_to_landing_zone(data, ticker="AAPL"):
+def save_data_to_landing_zone(data, ticker="AAPL", catalog="prices_project"):
     from datetime import datetime
     import json
     from pyspark.dbutils import DBUtils
@@ -246,8 +246,20 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
     fmt = "%Y_%m_%d_%H_%M_%S"
     current_datetime = datetime.now().strftime(fmt)
     file_name = f"alphavantage_news_date_{current_datetime}"
-    volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
+    schema_name = "landing"
+    volume_path = f"/Volumes/{catalog}/{schema_name}/NEW_news_external_vol"
     file_path = f"{volume_path}/{file_name}.json"
+
+    # --- Create catalog, schema, and volume if they don't exist ---
+    print(f"Ensuring catalog '{catalog}' exists...")
+    spark.sql(f"CREATE CATALOG IF NOT EXISTS `{catalog}`")
+
+    print(f"Ensuring schema '{catalog}.{schema_name}' exists...")
+    spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{catalog}`.`{schema_name}`")
+
+    print(f"Ensuring volume '{catalog}.{schema_name}.NEW_news_external_vol' exists...")
+    spark.sql(f"CREATE VOLUME IF NOT EXISTS `{catalog}`.`{schema_name}`.`NEW_news_external_vol`")
+    print(f"Volume ready at: {volume_path}")
 
     # Log exactly what type is arriving so this is never ambiguous again
     print(f"save_data_to_landing_zone received type: {type(data)} | class name: {type(data).__name__} | module: {type(data).__module__}")
@@ -255,26 +267,22 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
     data_type = type(data).__name__
 
     if data_type == "DataFrame":
-        # Could be Spark or Pandas — handle both
         if hasattr(data, "toPandas"):
-            # Spark DataFrame (classic or Connect) — convert via pandas
             print("Detected Spark DataFrame, converting via toPandas()")
             data_as_json = json.dumps(
                 json.loads(data.toPandas().to_json(orient="records"))
             )
         else:
-            # Pandas DataFrame
             print("Detected Pandas DataFrame")
-            data_as_json = data.to_json(orient="records")
-
+            data_as_json = json.dumps(
+                json.loads(data.to_json(orient="records"))
+            )
     elif data_type == "dict":
         print("Detected dict")
         data_as_json = json.dumps(data.get("feed", []))
-
     elif data_type == "list":
         print("Detected list")
         data_as_json = json.dumps(data)
-
     else:
         raise TypeError(
             f"Unsupported data type: {type(data).__name__} "
@@ -282,6 +290,7 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
             f"Expected Spark/Pandas DataFrame, dict, or list."
         )
 
+    # --- Write to volume ---
     dbutils.fs.put(file_path, data_as_json, overwrite=True)
     print(f"Saved to: {file_path}")
 
