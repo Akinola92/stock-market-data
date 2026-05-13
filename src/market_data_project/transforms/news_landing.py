@@ -195,6 +195,7 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
     #    json.dump(data, f, indent=4)
 """
 
+"""
 def save_data_to_landing_zone(data, ticker="AAPL"):
     from datetime import datetime
     import json
@@ -230,5 +231,57 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
 
     dbutils.fs.put(file_path, data_as_json, overwrite=True)
     print(f"Saved to: {file_path}")
+"""
 
+
+def save_data_to_landing_zone(data, ticker="AAPL"):
+    from datetime import datetime
+    import json
+    from pyspark.dbutils import DBUtils
+    from pyspark.sql import SparkSession
+
+    spark = SparkSession.builder.getOrCreate()
+    dbutils = DBUtils(spark)
+
+    fmt = "%Y_%m_%d_%H_%M_%S"
+    current_datetime = datetime.now().strftime(fmt)
+    file_name = f"alphavantage_news_date_{current_datetime}"
+    volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
+    file_path = f"{volume_path}/{file_name}.json"
+
+    # Log exactly what type is arriving so this is never ambiguous again
+    print(f"save_data_to_landing_zone received type: {type(data)} | class name: {type(data).__name__} | module: {type(data).__module__}")
+
+    data_type = type(data).__name__
+
+    if data_type == "DataFrame":
+        # Could be Spark or Pandas — handle both
+        if hasattr(data, "toJSON"):
+            # Spark DataFrame
+            print("Detected Spark DataFrame")
+            data_as_json = json.dumps(
+                [json.loads(row) for row in data.toJSON().collect()]
+            )
+        else:
+            # Pandas DataFrame
+            print("Detected Pandas DataFrame")
+            data_as_json = data.to_json(orient="records")
+
+    elif data_type == "dict":
+        print("Detected dict")
+        data_as_json = json.dumps(data.get("feed", []))
+
+    elif data_type == "list":
+        print("Detected list")
+        data_as_json = json.dumps(data)
+
+    else:
+        raise TypeError(
+            f"Unsupported data type: {type(data).__name__} "
+            f"(module: {type(data).__module__}). "
+            f"Expected Spark/Pandas DataFrame, dict, or list."
+        )
+
+    dbutils.fs.put(file_path, data_as_json, overwrite=True)
+    print(f"Saved to: {file_path}")
 
