@@ -128,7 +128,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
                 time_from = cutoff_map.get(t, DEFAULT_TIME_FROM)
                 print(f"Fetching {t} | time_from: {time_from}")
                 
-                time.sleep(1.2)  # slightly over 1s to be safe against clock skew
+                time.sleep(2.2)  # slightly over 1s to be safe against clock skew
                 
                 df_t = fetch_single(t, time_from=time_from)
 
