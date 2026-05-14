@@ -251,8 +251,8 @@ def save_data_to_landing_zone(data, ticker="AAPL", catalog="prices_project"):
     file_path = f"{volume_path}/{file_name}.json"
 
     # --- Create catalog, schema, and volume if they don't exist ---
-    print(f"Ensuring catalog '{catalog}' exists...")
-    spark.sql(f"CREATE CATALOG IF NOT EXISTS `{catalog}`")
+    #print(f"Ensuring catalog '{catalog}' exists...")
+    #spark.sql(f"CREATE CATALOG IF NOT EXISTS `{catalog}`")
 
     print(f"Ensuring schema '{catalog}.{schema_name}' exists...")
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{catalog}`.`{schema_name}`")
