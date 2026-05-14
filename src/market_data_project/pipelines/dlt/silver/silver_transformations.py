@@ -46,16 +46,16 @@ def transformed_silver():
         StructField("url", StringType())
     ]))
 
-    df_feed = df.select(explode(from_json(col("feed"), schema)).alias("article"))
+    #df_feed = df.select(explode(from_json(col("feed"), schema)).alias("article"))
 
     ## Exploding the raw JSON file
 
     # df_feed = df.select(explode("feed").alias("article"))
 
-    df_exploded = df_feed.select(col("article.title"), col("article.authors"), col("article.banner_image"),
-    col("article.category_within_source"), col("article.time_published"), col("article.summary"), col("article.source"),
-    col("article.url"), col("article.overall_sentiment_label"), col("article.overall_sentiment_score"), col("article.ticker_sentiment").alias("sentiment"),
-    col("article.topics").alias("topics")
+    df_exploded = df.select(col("title"), col("authors"), col("banner_image"),
+    col("category_within_source"), col("time_published"), col("summary"), col("source"),
+    col("url"), col("overall_sentiment_label"), col("overall_sentiment_score"), col("ticker_sentiment").alias("sentiment"),
+    col("topics").alias("topics")
     ).select(col("title"), col("authors"), col("banner_image"), col("category_within_source"), col("time_published"), col("summary"),
     col("source"), col("url"), col("overall_sentiment_label"), col("overall_sentiment_score"), col("sentiment"), col("topics"))
 
