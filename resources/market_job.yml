@@ -14,7 +14,7 @@ resources:
 
           new_cluster:
             spark_version: 15.4.x-scala2.12
-            node_type_id: Standard_DS3_v2
+            node_type_id: Standard_DS2_v2
             num_workers: 0
             data_security_mode: "USER_ISOLATION"
             spark_conf:
@@ -67,7 +67,7 @@ resources:
         - job_cluster_key: "job_cluster"
           new_cluster:
             spark_version: "15.4.x-scala2.12"
-            node_type_id: "Standard_DS3_v2"
+            node_type_id: "Standard_DS2_v2"
             num_workers: 0
             data_security_mode: "USER_ISOLATION"
             spark_conf:
@@ -107,7 +107,7 @@ resources:
       clusters:
         - label: default
           num_workers: 0
-          node_type_id: Standard_DS3_v2
+          node_type_id: Standard_DS2_v2
           spark_conf:
             spark.databricks.cluster.profile: singleNode
             spark.master: "local[*]"
