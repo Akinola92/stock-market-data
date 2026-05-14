@@ -1,0 +1,8 @@
+{
+  "name": "news_dlt_pipeline_prod",
+  "configuration": {
+    "catalog": "prices_project_prod"
+  },
+  "target": "prices_project_prod",
+  "catalog": "prices_project_prod"
+}

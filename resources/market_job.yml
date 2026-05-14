@@ -8,6 +8,7 @@ resources:
         quartz_cron_expression: "0 20 9-21 ? * MON-FRI"
         timezone_id: "Europe/London"
 
+
       tasks:
         - task_key: news_data_pipeline
 
@@ -81,6 +82,11 @@ resources:
       # libraries:
       #   - notebook:
       #       path: ./market_data_project/pipelines/dlt/*.py
+      configuration:
+        catalog: ${var.catalog}
+        schema: ${var.schema}
+      catalog: ${var.catalog}
+      schema: ${var.schema}
       libraries:
         - file:
             path: ../src/market_data_project/pipelines/dlt/bronze/autoloader_bronze.py
@@ -97,9 +103,7 @@ resources:
         - file:
             path: ../src/market_data_project/pipelines/dlt/gold/dim_topic.py
         - file:
-            path: ../src/market_data_project/pipelines/dlt/gold/fact_news.py
-      catalog: ${var.catalog}
-      schema: ${var.schema}      
+            path: ../src/market_data_project/pipelines/dlt/gold/fact_news.py   
       clusters:
         - label: default
           num_workers: 0
