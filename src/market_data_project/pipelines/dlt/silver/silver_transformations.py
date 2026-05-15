@@ -109,22 +109,7 @@ topics_schema = ArrayType(StructType([
     StructField("topic", StringType(), True)
 ]))
 
-record_schema = StructType([
-    StructField("authors", StringType(), True),           # string — already converted at ingestion
-    StructField("banner_image", StringType(), True),
-    StructField("category_within_source", StringType(), True),
-    StructField("overall_sentiment_label", StringType(), True),
-    StructField("overall_sentiment_score", StringType(), True),
-    StructField("requested_ticker", StringType(), True),
-    StructField("source", StringType(), True),
-    StructField("source_domain", StringType(), True),
-    StructField("summary", StringType(), True),
-    StructField("ticker_sentiment", StringType(), True),  # string — converted at ingestion, parsed below
-    StructField("time_published", StringType(), True),
-    StructField("title", StringType(), True),
-    StructField("topics", StringType(), True),            # string — converted at ingestion, parsed below
-    StructField("url", StringType(), True)
-])
+
 
 
 @dlt.view(comment="Transforming bronze News Data")
@@ -141,7 +126,7 @@ def transformed_silver():
             col("source"),
             col("url"),
             col("overall_sentiment_label"),
-            col("overall_sentiment_score"),
+            col("overall_sentiment_score").cast(DoubleType()),
             # parse stringified arrays back to proper types
             from_json(col("ticker_sentiment"), ticker_sentiment_schema).alias("sentiment"),
             from_json(col("topics"), topics_schema).alias("topics"),
