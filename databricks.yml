@@ -31,6 +31,12 @@ targets:
       catalog: prices_project_dev
       schema: bronze
       table: multi_stock_market_data # stock_market_data
+    resources:
+      jobs:
+        news_data_pipeline:
+          tasks:
+            - task_key: run_dlt_pipeline
+              max_retries: 0      # ← overrides for dev only
 
   uat:
     workspace:
@@ -48,3 +54,9 @@ targets:
       catalog: prices_project_prod
       schema: bronze
       table: multi_stock_market_data # stock_market_data
+    resources:
+      jobs:
+        news_data_pipeline:
+          tasks:
+            - task_key: run_dlt_pipeline
+              max_retries: 2      # ← overrides for dev only

@@ -63,8 +63,8 @@ def transformed_silver():
 
 
     df = df_exploded.withColumn("time_published" , to_timestamp(col("time_published"), "yyyyMMdd'T'HHmmss") ) \
-        .withColumn("related_companies", expr(f"filter(sentiment, x -> x['ticker'] != '{ticker}')")) \
         .withColumn("ticker", expr(f"'{ticker}'")).withColumn("authors", array_join(col("authors"), ", "))
+        #.withColumn("related_companies", expr(f"filter(sentiment, x -> x['ticker'] != '{ticker}')")) \
     
     return df
 
