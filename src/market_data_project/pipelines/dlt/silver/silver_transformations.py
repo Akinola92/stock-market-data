@@ -160,6 +160,6 @@ def transformed_silver():
 @dlt.expect_all_or_drop(rules)
 def news_silver():
     return (
-        dlt.read("transformed_silver")
+        dlt.read_stream("transformed_silver")
         .withColumn("insert_date", current_timestamp())
     )
