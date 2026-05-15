@@ -114,7 +114,7 @@ record_schema = StructType([
     StructField("banner_image", StringType(), True),
     StructField("category_within_source", StringType(), True),
     StructField("overall_sentiment_label", StringType(), True),
-    StructField("overall_sentiment_score", DoubleType(), True),
+    StructField("overall_sentiment_score", StringType(), True),
     StructField("requested_ticker", StringType(), True),
     StructField("source", StringType(), True),
     StructField("source_domain", StringType(), True),
