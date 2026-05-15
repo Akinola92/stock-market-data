@@ -1,6 +1,6 @@
 import dlt
 
-from pyspark.sql.functions import explode, col , to_timestamp , expr , array_join
+from pyspark.sql.functions import explode, col , to_timestamp , expr , array_join, from_json
 
 # Read catalog from DLT pipeline configuration
 catalog = spark.conf.get("catalog", "prices_project_dev")  # fallback for safety
