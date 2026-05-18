@@ -3,6 +3,7 @@ from pyspark.sql.functions import col, lit, row_number, max, explode
 from pyspark.sql.window import Window
 
 # ── ID Registry ────────────────────────────────────────────────────────────────
+"""
 @dlt.table(
     name="dim_article_id_registry",
     table_properties={"quality": "gold"},
@@ -29,7 +30,25 @@ def dim_article_id_registry():
     )
 
     return existing.union(new_articles_with_id)
+"""
 
+from pyspark.sql.functions import col, sha2, conv, abs
+
+@dlt.table(
+    name="dim_article_id_registry",
+    table_properties={"quality": "gold"},
+    comment="Surrogate key registry for articles"
+)
+def dim_article_id_registry():
+    return (
+        dlt.read("news_silver")
+        .select("url")
+        .distinct()
+        .withColumn(
+            "article_id",
+            conv(sha2(col("url"), 256).substr(1, 15), 16, 10).cast("long")  # deterministic hash of URL
+        )
+    )
 
 # ── Staging View ───────────────────────────────────────────────────────────────
 @dlt.view(comment="Staging view for article dimension")
