@@ -21,7 +21,39 @@ def main():
 
     ## Long Term move the transformations below the to the silver transformations and UPDATE SILVER TABLE'S SCHEMA TO INCLUDE THESE NEW FEATURES. THEN SIMPLY LOAD THE SILVER TABLE IN THIS PRESENTATION PIPELINE
 
-    silver_table_df = ingest_SQL_tbl(silver_table)
+    multi_stock_df = ingest_SQL_tbl(silver_table)
+    multi_stock_df = multi_stock_df.select(        col("nearest_min_closing_price").alias("recent_min_closing_price"),
+        col("updated_datetime").alias("recent_min_updated_datetime"),
+        col("ticker"))
+    # Read in old tables to be unioned together
+    stock = (spark.read.table(f"{args.catalog}.silver.stock_market_data")
+            .filter(
+                col("ticker").isNotNull() & 
+                (col("updated_datetime") > "2026-01-01")
+            )
+            .select(
+                col("nearest_min_closing_price").alias("recent_min_closing_price"),
+                col("updated_datetime").alias("recent_min_updated_datetime"),
+                col("ticker")))
+
+    orig_stock = (spark.read.table(f"prices_project.silver.stock_market_data")
+                .filter(
+                    col("ticker").isNotNull() & 
+                    (col("updated_datetime") > "2026-01-01")
+                )
+                .select(
+                    col("nearest_min_closing_price").alias("recent_min_closing_price"),
+                    col("updated_datetime").alias("recent_min_updated_datetime"),
+                    col("ticker")
+                ))
+    
+    silver_table_df = (multi_stock_df
+                        .unionAll(stock)
+                        .unionAll(orig_stock)
+                        .orderBy(col("recent_min_updated_datetime").asc()))
+
+
+
     silver_table_df = add_rounded_datetime_column(silver_table_df, input_col="recent_min_updated_datetime", output_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = select_columns_from_silver_stock_market_tbl(silver_table_df)
     silver_table_df = add_price_1_hour_ago(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
@@ -57,7 +89,7 @@ def main():
     news_and_prices_joined = news_data.join(silver_table_df, 
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.recent_min_updated_datetime_15_min_rounded")) &
                                             (col("tick.ticker_dim") == col("prices.ticker")),
-        how="inner"
+        how="outer"
     ).drop("ticker_id")#.drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id").drop("ticker")
 
     news_and_prices_joined = news_and_prices_joined.withColumn(

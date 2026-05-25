@@ -27,7 +27,7 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
   return data
 """
 
-DEFAULT_TIME_FROM = "20250401T0000"  # Default cutoff if ticker has no history in fact_news
+DEFAULT_TIME_FROM = "20260401T0000"  # Default cutoff if ticker has no history in fact_news
 
 def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_project_dev"):  
     import requests
@@ -234,7 +234,7 @@ def save_data_to_landing_zone(data, ticker="AAPL"):
 """
 
 
-def save_data_to_landing_zone(data, ticker="AAPL", catalog="prices_project"):
+def save_data_to_landing_zone(data, ticker="AAPL", catalog="prices_project_dev"):
     from datetime import datetime
     import json
     from pyspark.dbutils import DBUtils

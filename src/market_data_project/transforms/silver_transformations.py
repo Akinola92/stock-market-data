@@ -176,7 +176,7 @@ def stock_market_bronze_to_silver_transformations(bronze_df):
     return bronze_table_date_cols_converted
 
 
-
+"""
 def add_rounded_datetime_column(df: DataFrame, input_col: str, output_col: str = "rounded_datetime") -> DataFrame:
     from pyspark.sql.functions import col, floor, from_unixtime, unix_timestamp
 
@@ -186,7 +186,7 @@ def add_rounded_datetime_column(df: DataFrame, input_col: str, output_col: str =
             floor(unix_timestamp(col(input_col)) / (15 * 60)) * (15 * 60)
         ).cast("timestamp")
     )
-
+"""
 def add_price_1_hour_ago(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
     from pyspark.sql.functions import expr
 
