@@ -22,11 +22,11 @@ def main():
     ## Long Term move the transformations below the to the silver transformations and UPDATE SILVER TABLE'S SCHEMA TO INCLUDE THESE NEW FEATURES. THEN SIMPLY LOAD THE SILVER TABLE IN THIS PRESENTATION PIPELINE
 
     multi_stock_df = ingest_SQL_tbl(silver_table)
-    multi_stock_df = multi_stock_df.select(        col("nearest_min_closing_price").alias("recent_min_closing_price"),
-        col("updated_datetime").alias("recent_min_updated_datetime"),
-        col("ticker"))
+    multi_stock_df = multi_stock_df.select(        col("recent_min_closing_price"),
+        col("recent_min_updated_datetime"),
+        col("ticker"))    
     # Read in old tables to be unioned together
-    stock = (spark.read.table(f"{args.catalog}.silver.stock_market_data")
+    stock = (spark.read.table(f"prices_project_prod.silver.stock_market_data")
             .filter(
                 col("ticker").isNotNull() & 
                 (col("updated_datetime") > "2026-01-01")
@@ -34,7 +34,8 @@ def main():
             .select(
                 col("nearest_min_closing_price").alias("recent_min_closing_price"),
                 col("updated_datetime").alias("recent_min_updated_datetime"),
-                col("ticker")))
+                col("ticker"))
+            )
 
     orig_stock = (spark.read.table(f"prices_project.silver.stock_market_data")
                 .filter(
@@ -50,8 +51,9 @@ def main():
     silver_table_df = (multi_stock_df
                         .unionAll(stock)
                         .unionAll(orig_stock)
-                        .orderBy(col("recent_min_updated_datetime").asc()))
-
+                        .orderBy(col("recent_min_updated_datetime").asc())
+                        .withColumn("updated_datetime",col("recent_min_updated_datetime"))
+                        )
 
 
     silver_table_df = add_rounded_datetime_column(silver_table_df, input_col="recent_min_updated_datetime", output_col="recent_min_updated_datetime_15_min_rounded")
