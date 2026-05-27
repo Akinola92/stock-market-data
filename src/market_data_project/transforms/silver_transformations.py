@@ -293,7 +293,7 @@ def move_z_score(df:DataFrame) -> DataFrame:
 
 
 
-def abnormal_move_flag(df:DataFrame, z_score_threshold: float = 3.0) -> DataFrame:
+def abnormal_move_flag(df:DataFrame, z_score_threshold: float = 2.0) -> DataFrame:
 
     import pyspark.sql.functions as F
     df = df.withColumn("abnormal_move_flag", F.when(F.abs(F.col("move_z_score")) > z_score_threshold, 1).otherwise(0))

@@ -99,10 +99,37 @@ def main():
         date_format(col("time_published"), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
     )
 
+    ####### Apply additional transformations here
+
+    df = sentiment_bucket(news_and_prices_joined)
+    df = return_cols(df)
+    df = abnormal_move_flag(df)
+    df = sentiment_move_aligned(df)
+    ticker_df = ticker_fact_table(df)
+    ticker_df = add_span_days_per_ticker(ticker_df)
+    ticker_df = add_article_count_per_ticker(df, ticker_df)
+    ticker_df = surv_score(ticker_df)
+    ticker_df = add_risk_tier(ticker_df)
+    df = calc_gap_hours_since_last(df)
+    ticker_df = gaps_per_ticker(df, ticker_df)
+    ticker_df = calc_post_gap_metrics(df, ticker_df).where(col("ticker").isNotNull())
+    ticker_df = calc_beta_rsquared_pvalue_risk(df, ticker_df)
+    news_and_prices_joined = vol_per_ticker_and_15_min(df)
+
+
+
+
+    ##### Write to 2 new tables here 
+
     news_and_prices_joined.write \
     .format("delta") \
     .mode("overwrite") \
     .saveAsTable(f"{args.catalog}.gold.pres_news_and_multi_ticker_prices")
+
+    ticker_df.write \
+    .format("delta") \
+    .mode("overwrite") \
+    .saveAsTable(f"{args.catalog}.gold.fact_ticker")
 
 if __name__ == "__main__":
     main()
