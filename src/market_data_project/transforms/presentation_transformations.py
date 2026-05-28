@@ -290,7 +290,7 @@ def calc_post_gap_metrics(df,ticker_df):
 
     return ticker_df
 
-def calc_beta_rsquared_pvalue_risk(df, ticker_df):
+def calc_beta_rsquared_pvalue_risk(df, ticker_df, MIN_ARTICLES_FOR_OLS =  5):
 
     from pyspark.ml.regression import LinearRegression
     from pyspark.ml.feature import VectorAssembler
