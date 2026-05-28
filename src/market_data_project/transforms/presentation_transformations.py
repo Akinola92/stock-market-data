@@ -290,11 +290,12 @@ def calc_post_gap_metrics(df,ticker_df):
 
     return ticker_df
 
-def calc_beta_rsquared_pvalue_risk(df, ticker_df, MIN_ARTICLES_FOR_OLS =  5):
+def calc_beta_rsquared_pvalue_risk(df, ticker_df, MIN_ARTICLES_FOR_OLS=5):
 
-    from pyspark.ml.regression import LinearRegression
-    from pyspark.ml.feature import VectorAssembler
-    from pyspark.sql.functions import col, count
+    from pyspark.sql import functions as F
+    from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType
+    import pandas as pd
+    from scipy import stats
 
     # Filter out rows with nulls in required columns
     filtered = df.dropna(subset=["overall_sentiment_score", "return_1h"])
@@ -302,46 +303,61 @@ def calc_beta_rsquared_pvalue_risk(df, ticker_df, MIN_ARTICLES_FOR_OLS =  5):
     # Only keep tickers with enough articles
     article_counts = (
         filtered.groupBy("ticker")
-        .agg(count("*").alias("n_articles"))
-        .where(col("n_articles") >= MIN_ARTICLES_FOR_OLS)
+        .agg(F.count("*").alias("n_articles"))
+        .where(F.col("n_articles") >= MIN_ARTICLES_FOR_OLS)
     )
     filtered = filtered.join(article_counts.select("ticker"), on="ticker", how="inner")
 
-    # Assemble features
-    assembler = VectorAssembler(
-        inputCols=["overall_sentiment_score"],
-        outputCol="features"
-    )
-    assembled = assembler.transform(filtered).withColumnRenamed("return_1h", "label")
+    # Define output schema — mirrors the old results dict exactly
+    result_schema = StructType([
+        StructField("ticker",           StringType(), True),
+        StructField("slope",            DoubleType(), True),
+        StructField("intercept",        DoubleType(), True),
+        StructField("r_val",            DoubleType(), True),
+        StructField("p_val",            DoubleType(), True),
+        StructField("se",               DoubleType(), True),
+        StructField("r_squared",        DoubleType(), True),
+        StructField("beta_significant", IntegerType(), True),
+    ])
 
-    # Fit OLS per ticker
-    results = []
-    for ticker in [row["ticker"] for row in assembled.select("ticker").distinct().collect()]:
-        ticker_df_new = assembled.filter(col("ticker") == ticker)
-        lr = LinearRegression(featuresCol="features", labelCol="label")
-        model = lr.fit(ticker_df_new)
-        summary = model.summary
-        slope = float(model.coefficients[0])
-        intercept = float(model.intercept)
-        r_val = float(summary.r2 ** 0.5) if summary.r2 >= 0 else float("nan")
-        p_val = float(summary.pValues[1]) if summary.pValues else float("nan")
-        se = float(summary.coefficientStandardErrors[1]) if summary.coefficientStandardErrors else float("nan")
-        r_squared = float(summary.r2)
-        beta_significant = int(p_val < 0.05) if p_val == p_val else 0  # handle nan
-        results.append({
-            "ticker": ticker,
-            "slope": slope,
-            "intercept": intercept,
-            "r_val": r_val,
-            "p_val": p_val,
-            "se": se,
-            "r_squared": r_squared,
-            "beta_significant": beta_significant
-        })
+    # Pandas grouped map UDF — pure Python, no JVM calls
+    @F.pandas_udf(result_schema, F.PandasUDFType.GROUPED_MAP)
+    def ols_per_ticker(pdf: pd.DataFrame) -> pd.DataFrame:
+        ticker = pdf["ticker"].iloc[0]
+        x = pdf["overall_sentiment_score"].values
+        y = pdf["return_1h"].values
 
-    # Convert results to DataFrame
-    ols_df = spark.createDataFrame(results)
-    
+        # Fallback row if something goes wrong
+        empty = pd.DataFrame([{
+            "ticker": ticker, "slope": None, "intercept": None,
+            "r_val": None, "p_val": None, "se": None,
+            "r_squared": None, "beta_significant": 0,
+        }])
+
+        if len(x) < MIN_ARTICLES_FOR_OLS:
+            return empty
+
+        try:
+            slope, intercept, r_val, p_val, se = stats.linregress(x, y)
+            r_squared = float(r_val ** 2)
+            beta_significant = int(p_val < 0.05) if p_val == p_val else 0  # handles nan
+
+            return pd.DataFrame([{
+                "ticker"          : ticker,
+                "slope"           : float(slope),
+                "intercept"       : float(intercept),
+                "r_val"           : float(r_val),
+                "p_val"           : float(p_val),
+                "se"              : float(se),
+                "r_squared"       : float(r_squared),
+                "beta_significant": beta_significant,
+            }])
+        except Exception:
+            return empty
+
+    # Run OLS per ticker partition — replaces the Python for loop + lr.fit()
+    ols_df = filtered.groupby("ticker").apply(ols_per_ticker)
+
     ticker_df = ticker_df.join(ols_df, on="ticker", how="left")
 
     return ticker_df
