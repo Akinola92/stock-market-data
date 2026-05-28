@@ -1,6 +1,6 @@
 {
   "dev": {
-    "run": ["news_data_pipeline", "bronze_and_silver_processing"],
+    "run": ["bronze_and_silver_processing"],
     "pause": ["news-data-pipeline-dev", "Bronze and Silver Processing - dev"]
   },
   "prod": {
