@@ -216,10 +216,7 @@ def one_hour_ago_return(df: DataFrame, starting_price_col: str, col_1h_ago_price
     safe_denominator = F.when(F.col(f"{col_1h_ago_price_col}") == 0, F.lit(None)).otherwise(
         F.col(f"{col_1h_ago_price_col}")
     )
-    df = df.withColumn(
-        "return_1h",
-        (col(f"{starting_price_col}") / safe_denominator) - F.lit(1),
-    )
+    df = df.withColumn("return_1h" , (( col(f"{col_1h_ago_price_col}") - col(f"{starting_price_col}") ) / col(f"{starting_price_col}") ))
 
     return df
 
