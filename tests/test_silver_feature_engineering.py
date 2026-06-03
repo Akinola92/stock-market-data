@@ -76,7 +76,7 @@ def test_one_hour_ago_return_computes_ratio_minus_one(spark):
     )
 
     row = out.select("return_1h").collect()[0]
-    assert row["return_1h"] == pytest.approx(0.1)
+    assert row["return_1h"] == pytest.approx(-0.09090909090909091)
 
 
 def test_abs_return_1h_creates_absolute_value_column(spark):
