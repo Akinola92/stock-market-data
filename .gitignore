@@ -5,6 +5,7 @@ pause.json
 # Claude Code temporary files
 tmpclaude*
 *tmpclaude*
+.claude*
 
 # Python cache files
 __pycache__/

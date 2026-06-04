@@ -5,6 +5,10 @@ from market_data_project.transforms.silver_transformations import (
     abnormal_move_flag,
     add_price_1_hour_ago,
     add_rounded_datetime_column,
+    closing_price_15_mins_after,
+    closing_price_30_mins_after,
+    closing_price_1_hour_after,
+    closing_price_4_hours_after,
     move_z_score,
     n_window_post_closing_price,
     one_hour_ago_return,
@@ -75,8 +79,8 @@ def test_one_hour_ago_return_computes_ratio_minus_one(spark):
         col_1h_ago_price_col="price_1h_ago",
     )
 
-    row = out.select("return_1h").collect()[0]
-    assert row["return_1h"] == pytest.approx(-0.09090909090909091)
+    row = out.select("1h_ago_return").collect()[0]
+    assert row["1h_ago_return"] == pytest.approx(-0.09090909090909091)
 
 
 def test_abs_return_1h_creates_absolute_value_column(spark):
@@ -148,6 +152,158 @@ def test_move_z_score_and_abnormal_move_flag_work_together(spark):
     assert rows[1]["move_z_score"] is None
     assert rows[1]["abnormal_move_flag"] == 0
     assert rows[1]["abnormal_move_desc"] == "Not enough history"
+
+
+def test_closing_price_15_mins_after_joins_future_price(spark):
+    df = spark.sql(
+        """
+        SELECT *
+        FROM VALUES
+          ('AAPL', to_timestamp('2026-04-29 10:00:00'), 100.0D),
+          ('AAPL', to_timestamp('2026-04-29 10:15:00'), 101.5D),
+          ('AAPL', to_timestamp('2026-04-29 10:30:00'), 103.0D)
+        AS t(ticker, rounded_ts, nearest_min_closing_price)
+        """
+    )
+
+    out = closing_price_15_mins_after(
+        df,
+        timestamp_col="rounded_ts",
+        price_col="nearest_min_closing_price",
+        ticker_col="ticker",
+    )
+
+    rows = (
+        out.orderBy("rounded_ts")
+        .select("nearest_min_closing_price", "closing_price_15_mins_after")
+        .collect()
+    )
+
+    assert rows[0]["closing_price_15_mins_after"] == 101.5
+    assert rows[1]["closing_price_15_mins_after"] == 103.0
+    assert rows[2]["closing_price_15_mins_after"] is None
+
+
+def test_closing_price_30_mins_after_joins_future_price(spark):
+    df = spark.sql(
+        """
+        SELECT *
+        FROM VALUES
+          ('AAPL', to_timestamp('2026-04-29 10:00:00'), 100.0D),
+          ('AAPL', to_timestamp('2026-04-29 10:30:00'), 105.0D),
+          ('AAPL', to_timestamp('2026-04-29 11:00:00'), 108.0D)
+        AS t(ticker, rounded_ts, nearest_min_closing_price)
+        """
+    )
+
+    out = closing_price_30_mins_after(
+        df,
+        timestamp_col="rounded_ts",
+        price_col="nearest_min_closing_price",
+        ticker_col="ticker",
+    )
+
+    rows = (
+        out.orderBy("rounded_ts")
+        .select("nearest_min_closing_price", "closing_price_30_mins_after")
+        .collect()
+    )
+
+    assert rows[0]["closing_price_30_mins_after"] == 105.0
+    assert rows[1]["closing_price_30_mins_after"] == 108.0
+    assert rows[2]["closing_price_30_mins_after"] is None
+
+
+def test_closing_price_1_hour_after_joins_future_price(spark):
+    df = spark.sql(
+        """
+        SELECT *
+        FROM VALUES
+          ('AAPL', to_timestamp('2026-04-29 10:00:00'), 100.0D),
+          ('AAPL', to_timestamp('2026-04-29 11:00:00'), 110.0D),
+          ('AAPL', to_timestamp('2026-04-29 12:00:00'), 115.0D)
+        AS t(ticker, rounded_ts, nearest_min_closing_price)
+        """
+    )
+
+    out = closing_price_1_hour_after(
+        df,
+        timestamp_col="rounded_ts",
+        price_col="nearest_min_closing_price",
+        ticker_col="ticker",
+    )
+
+    rows = (
+        out.orderBy("rounded_ts")
+        .select("nearest_min_closing_price", "closing_price_1_hour_after")
+        .collect()
+    )
+
+    assert rows[0]["closing_price_1_hour_after"] == 110.0
+    assert rows[1]["closing_price_1_hour_after"] == 115.0
+    assert rows[2]["closing_price_1_hour_after"] is None
+
+
+def test_closing_price_4_hours_after_joins_future_price(spark):
+    df = spark.sql(
+        """
+        SELECT *
+        FROM VALUES
+          ('AAPL', to_timestamp('2026-04-29 10:00:00'), 100.0D),
+          ('AAPL', to_timestamp('2026-04-29 14:00:00'), 120.0D),
+          ('AAPL', to_timestamp('2026-04-29 18:00:00'), 125.0D)
+        AS t(ticker, rounded_ts, nearest_min_closing_price)
+        """
+    )
+
+    out = closing_price_4_hours_after(
+        df,
+        timestamp_col="rounded_ts",
+        price_col="nearest_min_closing_price",
+        ticker_col="ticker",
+    )
+
+    rows = (
+        out.orderBy("rounded_ts")
+        .select("nearest_min_closing_price", "closing_price_4_hours_after")
+        .collect()
+    )
+
+    assert rows[0]["closing_price_4_hours_after"] == 120.0
+    assert rows[1]["closing_price_4_hours_after"] == 125.0
+    assert rows[2]["closing_price_4_hours_after"] is None
+
+
+def test_closing_price_functions_partition_by_ticker(spark):
+    df = spark.sql(
+        """
+        SELECT *
+        FROM VALUES
+          ('AAPL', to_timestamp('2026-04-29 10:00:00'), 100.0D),
+          ('AAPL', to_timestamp('2026-04-29 11:00:00'), 110.0D),
+          ('MSFT', to_timestamp('2026-04-29 10:00:00'), 200.0D),
+          ('MSFT', to_timestamp('2026-04-29 11:00:00'), 205.0D)
+        AS t(ticker, rounded_ts, nearest_min_closing_price)
+        """
+    )
+
+    out = closing_price_1_hour_after(
+        df,
+        timestamp_col="rounded_ts",
+        price_col="nearest_min_closing_price",
+        ticker_col="ticker",
+    )
+
+    rows = (
+        out.orderBy("ticker", "rounded_ts")
+        .select("ticker", "nearest_min_closing_price", "closing_price_1_hour_after")
+        .collect()
+    )
+
+    assert rows[0]["ticker"] == "AAPL"
+    assert rows[0]["closing_price_1_hour_after"] == 110.0
+    assert rows[2]["ticker"] == "MSFT"
+    assert rows[2]["closing_price_1_hour_after"] == 205.0
 
 
 def test_n_window_post_closing_price_uses_expected_named_columns(spark):
