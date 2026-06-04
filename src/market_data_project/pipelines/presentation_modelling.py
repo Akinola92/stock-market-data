@@ -60,11 +60,6 @@ def main():
     #silver_table_df = select_columns_from_silver_stock_market_tbl(silver_table_df)
     silver_table_df = add_price_1_hour_ago(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = one_hour_ago_return(silver_table_df, starting_price_col="recent_min_closing_price", col_1h_ago_price_col="price_1_hour_ago")
-    silver_table_df = abs_return_1h(silver_table_df, return_1h_col="return_1h")
-    silver_table_df = rolling_avg_1h_move(silver_table_df)
-    silver_table_df = rolling_volatility_1h(silver_table_df)
-    silver_table_df = move_z_score(silver_table_df)
-    silver_table_df = abnormal_move_flag(silver_table_df)
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=1, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=2, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=4, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
@@ -73,6 +68,12 @@ def main():
     silver_table_df = closing_price_4_hours_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_15_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_30_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
+    silver_table_df = return_cols(silver_table_df)
+    silver_table_df = abs_return_1h(silver_table_df, return_1h_col="closing_price_1_hour_after")
+    silver_table_df = rolling_avg_1h_move(silver_table_df)
+    silver_table_df = rolling_volatility_1h(silver_table_df)
+    silver_table_df = move_z_score(silver_table_df)
+    silver_table_df = abnormal_move_flag(silver_table_df)
     # Select price columns from transformed silver table 
     silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df).alias("prices")
 
@@ -106,7 +107,6 @@ def main():
     ####### Apply additional transformations here
 
     df = sentiment_bucket(news_and_prices_joined)
-    df = return_cols(df)
     df = abnormal_move_flag(df)
     df = sentiment_move_aligned(df)
     ticker_df = ticker_fact_table(df)
