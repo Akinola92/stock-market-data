@@ -115,6 +115,7 @@ def return_cols(df):
 
     df = df.withColumn("return_15m", (col("closing_price_15_mins_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") ) \
         .withColumn("return_30m", (col("closing_price_30_mins_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") ) \
+        .withColumn("return_1h", (col("closing_price_1_hour_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") ) \
         .withColumn("return_4h", (col("closing_price_4_hours_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") )
 
     return df

@@ -216,9 +216,93 @@ def one_hour_ago_return(df: DataFrame, starting_price_col: str, col_1h_ago_price
     safe_denominator = F.when(F.col(f"{col_1h_ago_price_col}") == 0, F.lit(None)).otherwise(
         F.col(f"{col_1h_ago_price_col}")
     )
-    df = df.withColumn("return_1h" , (( col(f"{col_1h_ago_price_col}") - col(f"{starting_price_col}") ) / col(f"{starting_price_col}") ))
+    df = df.withColumn("1h_ago_return" , (( col(f"{col_1h_ago_price_col}") - col(f"{starting_price_col}") ) / col(f"{starting_price_col}") ))
 
     return df
+
+def closing_price_1_hour_after(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
+    from pyspark.sql.functions import expr
+
+    df_current = df.alias("current")
+    df_lagged = df.alias("lagged")
+
+    return (
+        df_current.join(
+            df_lagged,
+            on=(
+                (col(f"current.{ticker_col}") == col(f"lagged.{ticker_col}")) &
+                (col(f"current.{timestamp_col}") == col(f"lagged.{timestamp_col}") - expr("INTERVAL 1 HOUR"))
+            ),
+            how="left"
+        )
+        .select(
+            col(f"current.*"),  # all original columns
+            col(f"lagged.{price_col}").alias("closing_price_1_hour_after")
+        )
+    )
+
+def closing_price_4_hours_after(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
+    from pyspark.sql.functions import expr
+
+    df_current = df.alias("current")
+    df_lagged = df.alias("lagged")
+
+    return (
+        df_current.join(
+            df_lagged,
+            on=(
+                (col(f"current.{ticker_col}") == col(f"lagged.{ticker_col}")) &
+                (col(f"current.{timestamp_col}") == col(f"lagged.{timestamp_col}") - expr("INTERVAL 4 HOUR"))
+            ),
+            how="left"
+        )
+        .select(
+            col(f"current.*"),  # all original columns
+            col(f"lagged.{price_col}").alias("closing_price_4_hours_after")
+        )
+    )
+
+def closing_price_15_mins_after(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
+    from pyspark.sql.functions import expr
+
+    df_current = df.alias("current")
+    df_lagged = df.alias("lagged")
+
+    return (
+        df_current.join(
+            df_lagged,
+            on=(
+                (col(f"current.{ticker_col}") == col(f"lagged.{ticker_col}")) &
+                (col(f"current.{timestamp_col}") == col(f"lagged.{timestamp_col}") - expr("INTERVAL 15 MINUTE"))
+            ),
+            how="left"
+        )
+        .select(
+            col(f"current.*"),  # all original columns
+            col(f"lagged.{price_col}").alias("closing_price_15_mins_after")
+        )
+    )
+
+def closing_price_30_mins_after(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
+    from pyspark.sql.functions import expr
+
+    df_current = df.alias("current")
+    df_lagged = df.alias("lagged")
+
+    return (
+        df_current.join(
+            df_lagged,
+            on=(
+                (col(f"current.{ticker_col}") == col(f"lagged.{ticker_col}")) &
+                (col(f"current.{timestamp_col}") == col(f"lagged.{timestamp_col}") - expr("INTERVAL 30 MINUTE"))
+            ),
+            how="left"
+        )
+        .select(
+            col(f"current.*"),  # all original columns
+            col(f"lagged.{price_col}").alias("closing_price_30_mins_after")
+        )
+    )
 
 
 def abs_return_1h(df: DataFrame, return_1h_col: str) -> DataFrame:
