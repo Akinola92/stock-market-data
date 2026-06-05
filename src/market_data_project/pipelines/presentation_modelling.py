@@ -121,6 +121,10 @@ def main():
         date_format(col("time_published"), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
     )
 
+    print(f"news rows count before transformations: {news_data.count()}")
+    print(f"prices rows count before transformations: {silver_table_df.count()}")
+    print(f"news_and_prices rows count before transformations: {news_and_prices_joined.count()}")
+
     ####### Apply additional transformations here
     print("applying advanced transformations")
     df = sentiment_bucket(news_and_prices_joined)
