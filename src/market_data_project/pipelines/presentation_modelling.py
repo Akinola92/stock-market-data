@@ -26,6 +26,10 @@ def main():
         col("recent_min_updated_datetime"),
         col("ticker"))    
     # Read in old tables to be unioned together
+
+    print(f"silver table rows count before union: {multi_stock_df.count()}")
+
+
     print("Unioning all tables")
     stock = (spark.read.table(f"prices_project_prod.silver.stock_market_data")
             .filter(
@@ -56,6 +60,8 @@ def main():
                         .withColumn("updated_datetime",col("recent_min_updated_datetime"))
                         )
 
+    print(f"silver table rows count after union: {silver_table_df.count()}")
+
     print("rounding date column to colsed 15mins")
     silver_table_df = add_rounded_datetime_column(silver_table_df, input_col="recent_min_updated_datetime", output_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = select_columns_from_silver_stock_market_tbl(silver_table_df)
@@ -68,6 +74,7 @@ def main():
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=4, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=16, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     print("calculating the price x moments after")
+    print(f"silver table rows count: {silver_table_df.count()}")
     silver_table_df = closing_price_1_hour_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_4_hours_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_15_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
@@ -75,6 +82,7 @@ def main():
     print("calculating the return of the price x moments after")
     silver_table_df = return_cols(silver_table_df)
     print("calculating the abs 1h return")
+    print(f"silver table rows count: {silver_table_df.count()}")
 
     silver_table_df = abs_return_1h(silver_table_df, return_1h_col="closing_price_1_hour_after")
     print("calculating the rolling avg 1h after")
@@ -89,6 +97,7 @@ def main():
     # Select price columns from transformed silver table 
     print("selecting columns from the silver table")
     silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df).alias("prices")
+    print(f"silver table rows count: {silver_table_df.count()}")
 
     ## Ingest Fact News Data
 
