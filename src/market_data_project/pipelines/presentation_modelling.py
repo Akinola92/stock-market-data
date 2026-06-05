@@ -145,14 +145,12 @@ def main():
     news_and_prices_joined.write \
     .format("delta") \
     .mode("overwrite") \
-    .option("overwriteSchema", "true") \
     .saveAsTable(f"{args.catalog}.gold.pres_news_and_multi_ticker_prices")
 
     print("saving data to fact_ticker table")
     ticker_df.write \
     .format("delta") \
     .mode("overwrite") \
-    .option("overwriteSchema", "true") \
     .saveAsTable(f"{args.catalog}.gold.fact_ticker")
 
 if __name__ == "__main__":
