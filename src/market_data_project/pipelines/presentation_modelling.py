@@ -137,7 +137,16 @@ def main():
     ticker_df = calc_beta_rsquared_pvalue_risk(df, ticker_df)
     news_and_prices_joined = vol_per_ticker_and_15_min(df)
 
+    print("additional logs")
+    count = news_and_prices_joined.count()
+    print(f"Row count: {count}")
 
+    # 2. Check partition count
+    print(f"Partitions: {news_and_prices_joined.rdd.getNumPartitions()}")
+
+    # 3. Cache if you haven't already (avoids recomputing the join on write)
+    news_and_prices_joined.cache()
+    news_and_prices_joined.count()  # Materialise the cache
 
 
     ##### Write to 2 new tables here 
