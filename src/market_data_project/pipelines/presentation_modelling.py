@@ -20,12 +20,13 @@ def main():
     # bronze_table_df = ingest_bronze_data(bronze_table)
 
     ## Long Term move the transformations below the to the silver transformations and UPDATE SILVER TABLE'S SCHEMA TO INCLUDE THESE NEW FEATURES. THEN SIMPLY LOAD THE SILVER TABLE IN THIS PRESENTATION PIPELINE
-
+    print("ingesting silver data")
     multi_stock_df = ingest_SQL_tbl(silver_table)
     multi_stock_df = multi_stock_df.select(        col("recent_min_closing_price"),
         col("recent_min_updated_datetime"),
         col("ticker"))    
     # Read in old tables to be unioned together
+    print("Unioning all tables")
     stock = (spark.read.table(f"prices_project_prod.silver.stock_market_data")
             .filter(
                 col("ticker").isNotNull() & 
@@ -55,57 +56,73 @@ def main():
                         .withColumn("updated_datetime",col("recent_min_updated_datetime"))
                         )
 
-
+    print("rounding date column to colsed 15mins")
     silver_table_df = add_rounded_datetime_column(silver_table_df, input_col="recent_min_updated_datetime", output_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = select_columns_from_silver_stock_market_tbl(silver_table_df)
+    print("caclulating price 1 hour ago")
     silver_table_df = add_price_1_hour_ago(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
+    print("calcylating retun from price 1h ago")
     silver_table_df = one_hour_ago_return(silver_table_df, starting_price_col="recent_min_closing_price", col_1h_ago_price_col="price_1_hour_ago")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=1, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=2, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=4, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
     #silver_table_df = n_window_post_closing_price(silver_table_df, n=16, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
+    print("calculating the price x moments after")
     silver_table_df = closing_price_1_hour_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_4_hours_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_15_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
     silver_table_df = closing_price_30_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime_15_min_rounded", price_col="recent_min_closing_price", ticker_col="ticker")
+    print("calculating the return of the price x moments after")
     silver_table_df = return_cols(silver_table_df)
+    print("calculating the abs 1h return")
+
     silver_table_df = abs_return_1h(silver_table_df, return_1h_col="closing_price_1_hour_after")
+    print("calculating the rolling avg 1h after")
+
     silver_table_df = rolling_avg_1h_move(silver_table_df)
+    print("calculating the rolling volatility")
     silver_table_df = rolling_volatility_1h(silver_table_df)
+    print("calculating the moce z score")
     silver_table_df = move_z_score(silver_table_df)
+    print("flagging abnormal price movements")
     silver_table_df = abnormal_move_flag(silver_table_df)
     # Select price columns from transformed silver table 
+    print("selecting columns from the silver table")
     silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df).alias("prices")
 
     ## Ingest Fact News Data
 
+    print("ingesting the news data")
     news_data = ingest_SQL_tbl(f"{args.catalog}.bronze.fact_news")
 
     ## Ingest dim ticker data 
-
+    print("loading the ticker data")
     dim_ticker = ingest_SQL_tbl(f"{args.catalog}.bronze.dim_news_ticker_id_registry")
 
     # Round Date col (nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded)
+    print("Rounding the date column in the news table to the 15min window")
     news_data = add_next_15min_datetime_column(news_data, "time_published", "time_published_rounded_to_next_15_mins").alias("news")
 
     dim_ticker = dim_ticker.withColumnRenamed("ticker", "ticker_dim").alias("tick") # avoid duplicate column name after join
 
+    print("adding ticker data to news df")
     news_data = news_data.join(dim_ticker, on=col("news.ticker_id") == col("tick.ticker_id"), how="left")
 
-
+    print("Joining news data to prices data")
     news_and_prices_joined = news_data.join(silver_table_df, 
                                             (col("news.time_published_rounded_to_next_15_mins") == col("prices.recent_min_updated_datetime_15_min_rounded")) &
                                             (col("tick.ticker_dim") == col("prices.ticker")),
         how="outer"
     ).drop("ticker_id")#.drop("tick.ticker").drop("prices.ticker").drop("news.ticker_id").drop("ticker")
 
+    print("adding the datetime key column")
     news_and_prices_joined = news_and_prices_joined.withColumn(
         "datetime_key",
         date_format(col("time_published"), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
     )
 
     ####### Apply additional transformations here
-
+    print("applying advanced transformations")
     df = sentiment_bucket(news_and_prices_joined)
     df = abnormal_move_flag(df)
     df = sentiment_move_aligned(df)
@@ -124,15 +141,18 @@ def main():
 
 
     ##### Write to 2 new tables here 
-
+    print("saving data to table pres_news_...")
     news_and_prices_joined.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .saveAsTable(f"{args.catalog}.gold.pres_news_and_multi_ticker_prices")
 
+    print("saving data to fact_ticker table")
     ticker_df.write \
     .format("delta") \
     .mode("overwrite") \
+    .option("overwriteSchema", "true") \
     .saveAsTable(f"{args.catalog}.gold.fact_ticker")
 
 if __name__ == "__main__":
