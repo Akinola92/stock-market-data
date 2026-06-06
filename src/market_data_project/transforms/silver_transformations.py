@@ -415,7 +415,7 @@ def move_z_score(df:DataFrame) -> DataFrame:
     safe_volatility = F.when(F.col("rolling_volatility_1h") == 0, F.lit(None)).otherwise(
         F.col("rolling_volatility_1h")
     )
-    df = df.withColumn("move_z_score", F.col("closing_price_1_hour_after") / safe_volatility)
+    df = df.withColumn("move_z_score", F.col("closing_price_60m_after") / safe_volatility)
     return df
 
 
