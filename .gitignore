@@ -6,7 +6,7 @@ pause.json
 tmpclaude*
 *tmpclaude*
 .claude*
-
+.claude/
 # Python cache files
 __pycache__/
 *.py[cod]
