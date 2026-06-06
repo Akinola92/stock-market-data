@@ -24,6 +24,7 @@ def main():
     multi_stock_df = ingest_SQL_tbl(silver_table)
     multi_stock_df = multi_stock_df.select(        col("recent_min_closing_price"),
         col("recent_min_updated_datetime"),
+        col("ingestion_date"),
         col("ticker"))    
     # Read in old tables to be unioned together
 
@@ -38,7 +39,8 @@ def main():
             )
             .select(
                 col("nearest_min_closing_price").alias("recent_min_closing_price"),
-                col("updated_datetime").alias("recent_min_updated_datetime"),
+                col("updated_datetime").alias("recent_min_updated_datetime"), 
+                col("ingestion_date"),
                 col("ticker"))
             )
 
@@ -50,6 +52,7 @@ def main():
                 .select(
                     col("nearest_min_closing_price").alias("recent_min_closing_price"),
                     col("updated_datetime").alias("recent_min_updated_datetime"),
+                    col("ingestion_date"),
                     col("ticker")
                 ))
     
