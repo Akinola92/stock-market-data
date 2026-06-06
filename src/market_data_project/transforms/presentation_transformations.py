@@ -19,17 +19,22 @@ def select_price_cols_from_transformed_silver_tbl(df: DataFrame) -> DataFrame:
 
     return df.select("ticker", \
                      "recent_min_closing_price", \
+                     "ingestion_date", \
+                     "recent_min_updated_datetime", \
                      "recent_min_updated_datetime_15_min_rounded" , \
-                        "closing_price_15_mins_after" , \
-                        "closing_price_30_mins_after" , \
-                        "closing_price_1_hour_after" , \
-                        "closing_price_4_hours_after", \
-                        "return_1h", \
+                        "closing_price_15m_after" , \
+                        "closing_price_30m_after" , \
+                        "closing_price_60m_after" , \
+                        "closing_price_240m_after", \
+                        "return_15m_after", \
+                        "return_30m_after", \
+                        "return_60m_after", \
+                        "return_240m_after", \
                         "abs_return_1h", \
                         "rolling_avg_1h_move", \
                         "rolling_volatility_1h", \
                         "move_z_score", \
-                        "abnormal_move_flag", "abnormal_move_desc")
+                        "abnormal_move_flag", "abnormal_move_desc").withColumn("return_1h", col("return_60m_after"))
 
 
 

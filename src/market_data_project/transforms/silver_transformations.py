@@ -304,6 +304,52 @@ def closing_price_30_mins_after(df: DataFrame, timestamp_col: str, price_col: st
         )
     )
 
+def price_lookforward(
+    df: DataFrame,
+    lookforward_minutes: int,
+    timestamp_col: str = "recent_min_updated_datetime_15_min_rounded",
+    price_col: str = "recent_min_closing_price",
+    ticker_col: str = "ticker"
+) -> DataFrame:
+    from pyspark.sql.functions import col, avg, expr
+    from pyspark.sql.window import Window
+
+    # ── 1. Build the lookforward reference — average price per ticker + window ──
+    # (average handles multiple entries in the future window, consistent with lookback approach)
+    df_future_avg = df.groupBy(ticker_col, timestamp_col) \
+        .agg(avg(price_col).alias("_future_avg_price"))
+
+    # ── 2. Join current rows to the future window's average ───────────────────
+    df_current = df.alias("current")
+    df_future  = df_future_avg.alias("future")
+
+    interval_expr       = f"INTERVAL {lookforward_minutes} MINUTES"
+    future_price_col    = f"closing_price_{lookforward_minutes}m_after"
+    pct_change_col      = f"return_{lookforward_minutes}m_after"
+
+    return (
+        df_current.join(
+            df_future,
+            on=(
+                (col(f"current.{ticker_col}") == col(f"future.{ticker_col}")) &
+                (col(f"current.{timestamp_col}") + expr(interval_expr) == col(f"future.{timestamp_col}"))
+            ),
+            how="left"  # ── left join naturally returns null if future window doesn't exist
+        )
+        .select(
+            col("current.*"),
+
+            # Future average price — null if that window doesn't exist yet
+            col("future._future_avg_price").alias(future_price_col),
+
+            # % change — null safe, will return null if future price is null
+            (
+                (col("future._future_avg_price") - col(f"current.{price_col}")) /
+                col(f"current.{price_col}")
+            ).alias(pct_change_col)
+        )
+    )
+
 
 def abs_return_1h(df: DataFrame, return_1h_col: str) -> DataFrame:
 
