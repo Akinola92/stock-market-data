@@ -137,7 +137,7 @@ def test_move_z_score_and_abnormal_move_flag_work_together(spark):
         FROM VALUES
           (0.31D, 0.10D),
           (0.10D, CAST(NULL AS DOUBLE))
-        AS t(closing_price_60m_after, rolling_volatility_1h)
+        AS t(return_60m_after, rolling_volatility_1h)
         """
     )
 
