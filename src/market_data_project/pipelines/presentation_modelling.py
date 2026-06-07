@@ -91,7 +91,7 @@ def main():
     print("calculating the abs 1h return")
     print(f"silver table rows count: {silver_table_df.count()}")
 
-    silver_table_df = abs_return_1h(silver_table_df, return_1h_col="closing_price_60m_after")
+    silver_table_df = abs_return_1h(silver_table_df, return_1h_col="return_60m_after")
     print("calculating the rolling avg 1h after")
 
     silver_table_df = rolling_avg_1h_move(silver_table_df)
