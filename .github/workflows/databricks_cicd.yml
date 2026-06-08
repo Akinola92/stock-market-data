@@ -102,12 +102,17 @@ jobs:
           rm -rf ~/.databricks
           rm -rf ~/.cache/databricks
 
-      - name: Install Databricks CLI (new CLI)
-        env:
-          DATABRICKS_CLI_VERSION: 0.240.0
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
-          databricks --version
+#      - name: Install Databricks CLI (new CLI)
+#        env:
+#          DATABRICKS_CLI_VERSION: 0.240.0
+#        run: |
+#          curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+#          databricks --version
+
+      - name: Setup Databricks CLI
+        uses: databricks/setup-cli@main
+        with:
+          version: ${{ env.DATABRICKS_CLI_VERSION }}
 
       - name: Download built wheel
         uses: actions/download-artifact@v4
@@ -287,7 +292,7 @@ jobs:
         run: |
           git fetch origin
           git checkout master || git checkout -b master
-          git merge origin/dev --ff-only
+          git merge origin/dev --no-ff -m "Merge dev into master via CI/CD"
           git push origin master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
