@@ -134,7 +134,7 @@ def main():
     print("adding the datetime key column")
     news_and_prices_joined = news_and_prices_joined.withColumn(
         "datetime_key",
-        date_format(col("time_published"), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
+        date_format(col("recent_min_updated_datetime"), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
     )
 
     print(f"news rows count before transformations: {news_data.count()}")
