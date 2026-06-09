@@ -4,7 +4,7 @@ from pyspark.sql import SparkSession
 from market_data_project.transforms.silver_transformations import *
 from market_data_project.transforms.presentation_transformations import *
 
-from pyspark.sql.functions import col, date_format 
+from pyspark.sql.functions import col, coalesce, date_format 
 
 
 def main():
@@ -134,7 +134,7 @@ def main():
     print("adding the datetime key column")
     news_and_prices_joined = news_and_prices_joined.withColumn(
         "datetime_key",
-        date_format(col("recent_min_updated_datetime"), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
+        date_format(coalesce(col("recent_min_updated_datetime"), col("time_published")), "yyyyMMddHHmm").cast("long")  # long not int — 12 digits exceeds int range
     )
 
     print(f"news rows count before transformations: {news_data.count()}")

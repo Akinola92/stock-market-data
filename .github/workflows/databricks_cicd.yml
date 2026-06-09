@@ -292,7 +292,7 @@ jobs:
         run: |
           git fetch origin
           git checkout master || git checkout -b master
-          git merge origin/dev --no-ff -m "Merge dev into master via CI/CD"
+          git merge origin/dev --no-ff
           git push origin master
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
