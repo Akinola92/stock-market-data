@@ -12,7 +12,6 @@ def stg_fact_news():
         StructField("topic", StringType())
     ]))
 
-    #df_parsed = spark.readStream.table("LIVE.news_silver").withColumn("topics_parsed", from_json(col("topics"), schema))
 
     df = (spark.readStream
         .option("skipChangeCommits", "true")

@@ -1,4 +1,17 @@
 def convert_timestamp(timestamp) -> str:
+    """
+    Accepts a timestamp and returns a formatted string in the format YYYYMMDDTHHmm.
+
+    Args:
+        timestamp: A datetime object or ISO format timestamp string
+
+    Returns:
+        Formatted timestamp string in the format YYYYMMDDTHHmm
+
+    Examples:
+        convert_timestamp("2026-06-15T14:30:00") -> "20260615T1430"
+        convert_timestamp(datetime(2026, 6, 15, 14, 30)) -> "20260615T1430"
+    """
     from datetime import datetime
     if isinstance(timestamp, str):
         timestamp = datetime.fromisoformat(timestamp)

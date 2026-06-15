@@ -15,9 +15,9 @@ def main():
     args, _ = parser.parse_known_args()
 
     spark = SparkSession.builder.getOrCreate()
-    # bronze_table = f"{args.catalog}.{args.schema}.{args.table}"
+
     silver_table = f"{args.catalog}.silver.{args.table}"
-    # bronze_table_df = ingest_bronze_data(bronze_table)
+
 
     ## Long Term move the transformations below the to the silver transformations and UPDATE SILVER TABLE'S SCHEMA TO INCLUDE THESE NEW FEATURES. THEN SIMPLY LOAD THE SILVER TABLE IN THIS PRESENTATION PIPELINE
     print("ingesting silver data")
@@ -67,27 +67,20 @@ def main():
 
     print("rounding date column to colsed 15mins")
     silver_table_df = add_rounded_datetime_column(silver_table_df, input_col="recent_min_updated_datetime", output_col="recent_min_updated_datetime_15_min_rounded")
-    #silver_table_df = select_columns_from_silver_stock_market_tbl(silver_table_df)
+
     print("caclulating price 1 hour ago")
     silver_table_df = add_price_1_hour_ago(silver_table_df, timestamp_col="recent_min_updated_datetime", price_col="recent_min_closing_price", ticker_col="ticker")
     print("calcylating retun from price 1h ago")
     silver_table_df = one_hour_ago_return(silver_table_df, starting_price_col="recent_min_closing_price", col_1h_ago_price_col="price_1_hour_ago")
-    #silver_table_df = n_window_post_closing_price(silver_table_df, n=1, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
-    #silver_table_df = n_window_post_closing_price(silver_table_df, n=2, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
-    #silver_table_df = n_window_post_closing_price(silver_table_df, n=4, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
-    #silver_table_df = n_window_post_closing_price(silver_table_df, n=16, closing_price_col = "recent_min_closing_price", date_col="recent_min_updated_datetime_15_min_rounded")
+ 
     print("calculating the price & return x moments after")
     print(f"silver table rows count: {silver_table_df.count()}")
-    #silver_table_df = closing_price_1_hour_after(silver_table_df, timestamp_col="recent_min_updated_datetime", price_col="recent_min_closing_price", ticker_col="ticker")
-    #silver_table_df = closing_price_4_hours_after(silver_table_df, timestamp_col="recent_min_updated_datetime", price_col="recent_min_closing_price", ticker_col="ticker")
-    #silver_table_df = closing_price_15_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime", price_col="recent_min_closing_price", ticker_col="ticker")
-    #silver_table_df = closing_price_30_mins_after(silver_table_df, timestamp_col="recent_min_updated_datetime", price_col="recent_min_closing_price", ticker_col="ticker")
+    
     silver_table_df = price_lookforward(silver_table_df, lookforward_minutes=15)
     silver_table_df = price_lookforward(silver_table_df, lookforward_minutes=30)
     silver_table_df = price_lookforward(silver_table_df, lookforward_minutes=60)
     silver_table_df = price_lookforward(silver_table_df, lookforward_minutes=240)
-    #print("calculating the return of the price x moments after")
-    # silver_table_df = return_cols(silver_table_df)
+
     print("calculating the abs 1h return")
     print(f"silver table rows count: {silver_table_df.count()}")
 
@@ -101,7 +94,7 @@ def main():
     silver_table_df = move_z_score(silver_table_df)
     print("flagging abnormal price movements")
     silver_table_df = abnormal_move_flag(silver_table_df)
-    # Select price columns from transformed silver table 
+    
     print("selecting columns from the silver table")
     silver_table_df = select_price_cols_from_transformed_silver_tbl(silver_table_df).alias("prices")
     print(f"silver table rows count: {silver_table_df.count()}")

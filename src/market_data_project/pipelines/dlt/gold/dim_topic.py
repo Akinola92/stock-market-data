@@ -5,13 +5,11 @@ from pyspark.sql.window import Window
 # ── Staging View ───────────────────────────────────────────────────────────────
 @dlt.view(comment="Staging view for topic dimension")
 def stg_dim_topic():
-    # registry = dlt.read("dim_news_topic_id_registry")
 
     return (
         dlt.read("news_silver").select(explode(col("topics")).alias("topic_struct"))       
         .select(col("topic_struct.topic").alias("topic")) # Extract just the topic string from the struct    
         .distinct() # Deduplicate
-        # .join(registry, on="topic", how="left")
     )
 
 
@@ -58,21 +56,4 @@ def dim_topic():
 
     df = dlt.read("stg_dim_topic").join(registry, on="topic", how="left")
     return df
-
-"""
-
-dim_topic = (
-    df
-    # Explode the array so each topic object becomes its own row
-    .select(explode(col("topics")).alias("topic_struct"))
-    # Extract just the topic string from the struct
-    .select(col("topic_struct.topic").alias("topic_name"))
-    # Deduplicate
-    .distinct()
-    # Add a surrogate key
-    .withColumn("topic_id", monotonically_increasing_id())
-    .select("topic_id", "topic_name")
-)
-"""
-
 

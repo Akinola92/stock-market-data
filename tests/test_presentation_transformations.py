@@ -1,8 +1,6 @@
 from market_data_project.transforms.presentation_transformations import (
     add_next_15min_datetime_column,
-    add_price_1_hour_after,
     select_price_cols_from_transformed_silver_tbl,
-    select_columns_from_silver_stock_market_tbl,
 )
 
 
@@ -24,84 +22,6 @@ def test_add_next_15min_datetime_column_rounds_up_to_next_boundary(spark):
     assert row["rounded_up_s"] - row["ts_s"] < (15 * 60)
 
 
-def test_add_price_1_hour_after_joins_future_hour_price(spark):
-    df = spark.sql(
-        """
-        SELECT *
-        FROM VALUES
-          ('AAPL', to_timestamp('2026-04-29 10:00:00'), 100.0D),
-          ('AAPL', to_timestamp('2026-04-29 11:00:00'), 110.0D)
-        AS t(ticker, rounded_ts, nearest_min_closing_price)
-        """
-    )
-
-    out = add_price_1_hour_after(
-        df,
-        timestamp_col="rounded_ts",
-        price_col="nearest_min_closing_price",
-        ticker_col="ticker",
-    )
-
-    rows = (
-        out.orderBy("rounded_ts")
-        .select("nearest_min_closing_price", "price_1_hour_after")
-        .collect()
-    )
-
-    assert rows[0]["price_1_hour_after"] == rows[1]["nearest_min_closing_price"]
-    assert rows[1]["price_1_hour_after"] is None
-
-
-def test_select_columns_from_silver_stock_market_tbl_projects_expected_subset(spark):
-    df = spark.sql(
-        """
-        SELECT *
-        FROM VALUES
-          (
-            'AAPL',
-            to_timestamp('2026-04-29 10:00:00'),
-            to_timestamp('2026-04-29 10:00:00'),
-            to_timestamp('2026-04-29 10:00:00'),
-                        to_timestamp('2026-04-29 10:00:00'),
-            1.0D, 2.0D, 3.0D, 4.0D, 5L, 6.0D, 7.0D, 8.0D,
-            'EXTRA'
-          )
-        AS t(
-          ticker,
-          ingestion_date,
-          updated_datetime,
-          nearest_min_timestamp_at_the_start_of_the_aggregated_window,
-                    nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded,
-          nearest_min_opening_price,
-          nearest_min_closing_price,
-          nearest_min_highest_price,
-          nearest_min_lowest_price,
-          nearest_min_number_of_transactions,
-          nearest_min_volume_including_fractional_shares,
-          nearest_min_vol_traded_in_time_period,
-          nearest_min_vol_weighted_average_price,
-          extra_col
-        )
-        """
-    )
-
-    out = select_columns_from_silver_stock_market_tbl(df)
-
-    assert out.columns == [
-        "ticker",
-        "ingestion_date",
-        "updated_datetime",
-        "nearest_min_timestamp_at_the_start_of_the_aggregated_window",
-        "nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded",
-        "nearest_min_opening_price",
-        "nearest_min_closing_price",
-        "nearest_min_highest_price",
-        "nearest_min_lowest_price",
-        "nearest_min_number_of_transactions",
-        "nearest_min_volume_including_fractional_shares",
-        "nearest_min_vol_traded_in_time_period",
-        "nearest_min_vol_weighted_average_price",
-    ]
 
 
 def test_select_price_cols_from_transformed_silver_tbl_projects_updated_recent_min_schema(spark):

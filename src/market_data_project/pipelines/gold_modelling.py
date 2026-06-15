@@ -12,7 +12,7 @@ def main():
     parser.add_argument("--ticker", required=True)
     args = parser.parse_args()
     print("Starting Gold Processing Pipeline...")
-    # gold_catalog = f"{args.catalog}"
+
 
     print(f"Loading data from silver table: {args.catalog}.silver.{args.table}")
     df = load_table(f"{args.catalog}.silver.{args.table}")

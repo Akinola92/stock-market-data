@@ -1,22 +1,19 @@
 from pyspark.sql import DataFrame
 
 
-def select_columns_from_silver_stock_market_tbl(df):
 
-    df = df.select("ticker", \
-                   "ingestion_date", \
-                   "updated_datetime", \
-                   "nearest_min_timestamp_at_the_start_of_the_aggregated_window" , \
-                   "nearest_min_timestamp_at_the_start_of_the_aggregated_window_15_min_rounded", \
-                    "nearest_min_opening_price", "nearest_min_closing_price", "nearest_min_highest_price" , \
-                    "nearest_min_lowest_price", "nearest_min_number_of_transactions", \
-                    "nearest_min_volume_including_fractional_shares" , "nearest_min_vol_traded_in_time_period" , \
-                    "nearest_min_vol_weighted_average_price")
-
-    return df
 
 def select_price_cols_from_transformed_silver_tbl(df: DataFrame) -> DataFrame:
+    """
+    Selects price and return metric columns from the transformed silver table for presentation.
 
+    Args:
+        df: Spark DataFrame from the transformed silver table
+
+    Returns:
+        Spark DataFrame containing ticker, price, return, volatility, and move flag columns,
+        with return_60m_after aliased as return_1h
+    """
     return df.select("ticker", \
                      "recent_min_closing_price", \
                      "ingestion_date", \
@@ -43,6 +40,17 @@ from pyspark.sql.functions import col, expr,  ceil, from_unixtime, unix_timestam
 
 
 def add_next_15min_datetime_column(df: DataFrame, input_col: str, output_col: str = "next_rounded_datetime") -> DataFrame:
+    """
+    Adds a column with timestamps rounded up to the next 15-minute boundary.
+
+    Args:
+        df: Spark DataFrame containing the input timestamp column
+        input_col: Name of the column to round up
+        output_col: Name for the new column (default: "next_rounded_datetime")
+
+    Returns:
+        Spark DataFrame with the additional ceiling-rounded timestamp column
+    """
     return df.withColumn(
         output_col,
         from_unixtime(
@@ -51,57 +59,22 @@ def add_next_15min_datetime_column(df: DataFrame, input_col: str, output_col: st
     )
 
 
-def add_price_1_hour_after(df: DataFrame, timestamp_col: str, price_col: str, ticker_col: str = "ticker") -> DataFrame:
-
-    df_current = df.alias("current")
-    df_lagged = df.alias("lagged")
-
-    return (
-        df_current.join(
-            df_lagged,
-            on=(
-                (col(f"current.{ticker_col}") == col(f"lagged.{ticker_col}")) &
-                (col(f"current.{timestamp_col}") == col(f"lagged.{timestamp_col}") - expr("INTERVAL 1 HOUR"))
-            ),
-            how="left"
-        )
-        .select(
-            col(f"current.*"),  # all original columns
-            col(f"lagged.{price_col}").alias("price_1_hour_after")
-        )
-    )
-
-
-
-#######################
-
-
-def load_table(df):
-    import pyspark.sql.functions as F
-    from pyspark.sql import SparkSession
-
-    print("Loading the silver data...")
-    
-    spark = SparkSession.builder.getOrCreate()
-
-    tbl = spark.sql(f"select * from {df}")
-
-    return tbl
-
-def convert_datetime_col_to_date(df, datetime_col):
-    from pyspark.sql.functions import col
-    print(f"Converting {datetime_col} from datetime to date format...")
-
-    df = df.withColumn(f"date_format_{datetime_col}", col(f"{datetime_col}").cast("date"))
-    return df
-
-
-
 ################################################################
 ################################################################
 ################################################################
 
 def sentiment_bucket(df):
+    """
+    Classifies overall sentiment score into Positive, Negative, Neutral, or Unknown buckets.
+
+    Positive threshold: >= 0.5, Negative threshold: <= -0.5, Unknown when score is null.
+
+    Args:
+        df: Spark DataFrame containing an overall_sentiment_score column
+
+    Returns:
+        Spark DataFrame with an additional sentiment_bucket column
+    """
     import pyspark.sql.functions as F
 
     SENTIMENT_POS_THRESHOLD = 0.5
@@ -115,18 +88,22 @@ def sentiment_bucket(df):
 
 
 
-def return_cols(df):
-    from pyspark.sql.functions import col
 
-    df = df.withColumn("return_15m", (col("closing_price_15_mins_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") ) \
-        .withColumn("return_30m", (col("closing_price_30_mins_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") ) \
-        .withColumn("return_1h", (col("closing_price_1_hour_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") ) \
-        .withColumn("return_4h", (col("closing_price_4_hours_after") - col("recent_min_closing_price")) / col("recent_min_closing_price") )
-
-    return df
 
 def abnormal_move_flag(df:DataFrame, z_score_threshold: float = 3.0) -> DataFrame:
+    """
+    Flags abnormal and extreme price movements based on z-score thresholds.
 
+    Adds an abnormal_move_flag (z > 2), an extreme_move_flag (z > 3), and a descriptive
+    abnormal_move_desc column (Extreme / Abnormal / Elevated / Normal / Not enough history).
+
+    Args:
+        df: Spark DataFrame containing a move_z_score column
+        z_score_threshold: Unused legacy parameter, thresholds are hardcoded at 2 and 3 (default: 3.0)
+
+    Returns:
+        Spark DataFrame with additional abnormal_move_flag, extreme_move_flag, and abnormal_move_desc columns
+    """
     import pyspark.sql.functions as F
     df = df.withColumn("abnormal_move_flag", F.when(F.abs(F.col("move_z_score")) > 2, 1).otherwise(0))
     df = df.withColumn("extreme_move_flag", F.when(F.abs(F.col("move_z_score")) > 3, 1).otherwise(0))
@@ -139,7 +116,18 @@ def abnormal_move_flag(df:DataFrame, z_score_threshold: float = 3.0) -> DataFram
     return df
 
 def sentiment_move_aligned(df):
+    """
+    Adds flags indicating whether the sentiment direction matches the 1-hour price return direction.
 
+    Computes boolean sentiment_positive, sentiment_negative, return_positive, return_negative columns,
+    then derives sentiment_move_aligned (1 if both point in the same direction, else 0).
+
+    Args:
+        df: Spark DataFrame containing overall_sentiment_score and return_1h columns
+
+    Returns:
+        Spark DataFrame with additional sentiment/return direction flags and sentiment_move_aligned column
+    """
     from pyspark.sql.functions import col
 
     SENTIMENT_POS_THRESHOLD = 0.5
@@ -152,6 +140,17 @@ def sentiment_move_aligned(df):
         .withColumn("sentiment_move_aligned", ((col("sentiment_positive") & col("return_positive")) | (col("sentiment_negative") & col("return_negative")) ).cast("int"))
 
 def ticker_fact_table(df):
+    """
+    Aggregates per-ticker statistics for the fact table including alignment rates, move rates, and z-scores.
+
+    Args:
+        df: Spark DataFrame containing sentiment_move_aligned, abnormal_move_flag, extreme_move_flag,
+            time_published, move_z_score, and ticker columns
+
+    Returns:
+        Spark DataFrame grouped by ticker with alignment_rate, abnormal_move_rate, extreme_move_rate,
+        time_min, time_max, avg_z_flagged, and avg_z_unflagged columns
+    """
     from pyspark.sql.functions import mean, min as spark_min, max as spark_max, col, isnan, when, abs as spark_abs
 
     # Calculate per-ticker rates
@@ -167,9 +166,18 @@ def ticker_fact_table(df):
             mean(when(col("abnormal_move_flag") == 0, spark_abs(col("move_z_score")))).alias("avg_z_unflagged")
         )
     )
-    return agg_df 
-    
+    return agg_df
+
 def add_span_days_per_ticker(ticker_df):
+    """
+    Adds a column calculating the total day span between the first and last article per ticker.
+
+    Args:
+        ticker_df: Spark DataFrame containing time_min and time_max timestamp columns per ticker
+
+    Returns:
+        Spark DataFrame with an additional span_days column
+    """
     ticker_df = ticker_df.withColumn(
         "span_days",
         (col("time_max").cast("long") - col("time_min").cast("long")) / (60*60*24)
@@ -177,7 +185,16 @@ def add_span_days_per_ticker(ticker_df):
     return ticker_df
 
 def add_article_count_per_ticker(fact_df, ticker_df):
+    """
+    Joins article count and articles-per-day metrics to the ticker fact DataFrame.
 
+    Args:
+        fact_df: Spark DataFrame containing individual article rows with a ticker column
+        ticker_df: Spark DataFrame grouped by ticker containing span_days
+
+    Returns:
+        Spark DataFrame with additional n (total articles) and articles_per_day columns
+    """
     from pyspark.sql.functions import count
 
     # Add article count per ticker
@@ -196,9 +213,20 @@ def add_article_count_per_ticker(fact_df, ticker_df):
     return ticker_df
 
 def surv_score(ticker_df):
+    """
+    Calculates a weighted surveillance score combining abnormal move rate, extreme move rate, and alignment rate.
 
+    Weights: abnormal_move_rate (0.40), extreme_move_rate (0.35), alignment_rate (0.25).
+    NaN alignment_rate values are treated as 0.
+
+    Args:
+        ticker_df: Spark DataFrame containing abnormal_move_rate, extreme_move_rate, and alignment_rate columns
+
+    Returns:
+        Spark DataFrame with an additional surv_score column
+    """
     from pyspark.sql.functions import mean, min as spark_min, max as spark_max, col, isnan, when, abs as spark_abs
-    
+
     # Surveillance score weights (must sum to 1.0)
     SURV_WEIGHT_ABNORMAL   = 0.40
     SURV_WEIGHT_EXTREME    = 0.35
@@ -217,6 +245,17 @@ def surv_score(ticker_df):
 
 
 def add_risk_tier(ticker_df):
+    """
+    Classifies tickers into High, Medium, or Low risk tiers based on their surveillance score.
+
+    High: surv_score >= 0.30, Medium: surv_score >= 0.15, Low: otherwise.
+
+    Args:
+        ticker_df: Spark DataFrame containing a surv_score column
+
+    Returns:
+        Spark DataFrame with an additional risk_tier column
+    """
     from pyspark.sql.functions import when, col
 
     ticker_df = ticker_df.withColumn(
@@ -230,7 +269,19 @@ def add_risk_tier(ticker_df):
 
 
 def calc_gap_hours_since_last(df):
+    """
+    Adds columns for hours elapsed since the previous article and a coverage gap flag per ticker.
 
+    Uses a window function ordered by time_published to calculate the lag. A coverage gap is
+    flagged when the gap exceeds 24 hours.
+
+    Args:
+        df: Spark DataFrame containing ticker and time_published columns
+
+    Returns:
+        Spark DataFrame with additional prev_time_published, gap_hours_since_last,
+        and coverage_gap_flag columns
+    """
     COVERAGE_GAP_HOURS       =  24     # hours of silence = coverage gap
 
     from pyspark.sql.window import Window
@@ -246,7 +297,7 @@ def calc_gap_hours_since_last(df):
         (
             (unix_timestamp("time_published") - unix_timestamp("prev_time_published")) / 3600
         )
-    )    
+    )
 
     df = df.withColumn(
         "coverage_gap_flag",
@@ -256,9 +307,20 @@ def calc_gap_hours_since_last(df):
     return df
 
 def gaps_per_ticker(df, ticker_df):
+    """
+    Aggregates coverage gap statistics per ticker and joins them to the ticker fact DataFrame.
 
+    Calculates total number of gaps, maximum gap in hours, and average gap in hours per ticker.
+
+    Args:
+        df: Spark DataFrame containing gap_hours_since_last and ticker columns
+        ticker_df: Spark DataFrame grouped by ticker to join gap metrics onto
+
+    Returns:
+        Spark DataFrame with additional n_gaps, max_gap_h, and avg_gap_h columns
+    """
     from pyspark.sql.functions import col, max as spark_max, mean, sum as spark_sum
-    
+
     COVERAGE_GAP_HOURS       =  24     # hours of silence = coverage gap
 
     # Filter out nulls
@@ -272,14 +334,24 @@ def gaps_per_ticker(df, ticker_df):
             spark_max("gap_hours_since_last").alias("max_gap_h"),
             mean("gap_hours_since_last").alias("avg_gap_h")
         )
-    )    
+    )
 
     ticker_df = ticker_df.join(    gaps_per_ticker,    on="ticker",    how="left")
 
     return ticker_df
 
 def calc_post_gap_metrics(df,ticker_df):
+    """
+    Calculates average volatility and absolute return for articles published after a coverage gap.
 
+    Args:
+        df: Spark DataFrame containing coverage_gap_flag, rolling_volatility_1h, abs_return_1h,
+            and ticker columns
+        ticker_df: Spark DataFrame grouped by ticker to join post-gap metrics onto
+
+    Returns:
+        Spark DataFrame with additional avg_post_gap_vol and avg_post_gap_ret columns
+    """
     from pyspark.sql.functions import col, mean
 
     post_gap_per_ticker = (
@@ -297,7 +369,22 @@ def calc_post_gap_metrics(df,ticker_df):
     return ticker_df
 
 def calc_beta_rsquared_pvalue_risk(df, ticker_df, MIN_ARTICLES_FOR_OLS=5):
+    """
+    Runs OLS regression per ticker to calculate beta, r-squared, and p-value using a Pandas UDF.
 
+    Filters out rows with null sentiment or return values and skips tickers with fewer than
+    MIN_ARTICLES_FOR_OLS articles. Returns null OLS fields for tickers that don't meet the threshold
+    or where regression fails.
+
+    Args:
+        df: Spark DataFrame containing overall_sentiment_score, return_1h, and ticker columns
+        ticker_df: Spark DataFrame grouped by ticker to join OLS results onto
+        MIN_ARTICLES_FOR_OLS: Minimum number of articles required to run regression (default: 5)
+
+    Returns:
+        Spark DataFrame with additional slope, intercept, r_val, p_val, se, r_squared,
+        and beta_significant columns joined by ticker
+    """
     from pyspark.sql import functions as F
     from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType
     import pandas as pd
@@ -369,7 +456,22 @@ def calc_beta_rsquared_pvalue_risk(df, ticker_df, MIN_ARTICLES_FOR_OLS=5):
     return ticker_df
 
 def vol_per_ticker_and_15_min(df):
+    """
+    Aggregates news volume and sentiment metrics per ticker per 15-minute window, with rolling z-score spike detection.
 
+    Groups articles by ticker and 15-minute window to compute news count, average sentiment,
+    average return/volatility, and abnormal move counts. Then calculates a rolling mean and
+    standard deviation over the last 20 windows to derive a volume z-score and spike flag.
+
+    Args:
+        df: Spark DataFrame containing ticker, time_published_rounded_to_next_15_mins,
+            article_id, overall_sentiment_score, abs_return_1h, rolling_volatility_1h,
+            abnormal_move_flag, and extreme_move_flag columns
+
+    Returns:
+        Original Spark DataFrame (note: the vol_per_ticker aggregation is computed but
+        the join result is not returned — returns df unchanged)
+    """
     VOLUME_SPIKE_ZSCORE      =  2.0    # rolling z-score threshold for spike flag
     VOLUME_ROLLING_WINDOW    =  20     # rolling window size (# of 15-min buckets)
 
@@ -428,8 +530,3 @@ def vol_per_ticker_and_15_min(df):
     df_and_vol_per_ticker = df.join(vol_per_ticker, on=["ticker","time_published_rounded_to_next_15_mins"] , how="left")
 
     return df
-
-
-
-
-

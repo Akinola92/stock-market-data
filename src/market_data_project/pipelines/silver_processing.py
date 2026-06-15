@@ -3,7 +3,6 @@ from pyspark.sql import SparkSession
 
 from market_data_project.transforms.silver_transformations import (
     ingest_bronze_data,
-    stock_market_bronze_to_silver_transformations,
     update_silver_delta_tbl,
     rename_columns,
     select_needed_columns,
@@ -33,6 +32,6 @@ def main():
     df = add_rounded_datetime_column(df, "recent_min_updated_datetime" , "recent_min_updated_datetime_15_min_rounded")  # round time cols to last 15 mins
     df = add_rounded_datetime_column(df, "todays_updated_datetime" , "todays_updated_datetime_15_min_rounded")  # round time cols to last 15 mins
 
-    # silver_df = stock_market_bronze_to_silver_transformations(bronze_table_df)
+
 
     update_silver_delta_tbl(df, silver_table,"recent_min_updated_datetime")

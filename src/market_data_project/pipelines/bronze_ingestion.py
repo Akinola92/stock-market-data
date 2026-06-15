@@ -4,7 +4,6 @@ from pyspark.sql import SparkSession
 from market_data_project.transforms.bronze_transformations import (
     add_ingestion_date,
     fetch_market_data_v2,
-    write_to_bronze,
     write_to_bronze_v2
 )
 

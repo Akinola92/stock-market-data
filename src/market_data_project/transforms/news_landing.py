@@ -1,35 +1,34 @@
 from market_data_project.transforms.utils_transformations import convert_timestamp, format_tickers
-"""
-def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_project_dev"):  
-  import requests
-  from datetime import datetime
-  from pyspark.sql.functions import max
-  from pyspark.sql import SparkSession
 
-  spark = SparkSession.builder.getOrCreate()
-  df = spark.read.table(f"{catalog}.bronze.fact_news")
-  max_value = df.agg(max("time_published")).collect()[0][0]   # <<< READD LATER
-  # print(max_value)
-
-  cutoff = max_value #  # REPLACE W MAX TIME IN THE GOLD TABLE
-
-  tickers = format_tickers(ticker)
-
-  # cutoff = datetime(2026, 4, 13, 14, 0, 0) 
-
-  max_date = convert_timestamp(cutoff)
-
-  url = f'https://www.alphavantage.co/query?function=NEWS_SENTIMENT&tickers={tickers}&apikey={api}&limit={limit}&time_from={max_date}'
-
-  r = requests.get(url)
-  data = r.json()
-
-  return data
-"""
 
 DEFAULT_TIME_FROM = "20260401T0000"  # Default cutoff if ticker has no history in fact_news
 
-def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_project_dev"):  
+def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_project_dev"):
+    """
+    Fetches news sentiment data from the Alpha Vantage API for one or more tickers.
+
+    For a single ticker string, returns the raw JSON response from the API. For a list
+    of tickers, fetches each ticker individually using a per-ticker cutoff derived from
+    the latest time_published in the bronze fact_news table, then returns a combined
+    Spark DataFrame. A 2.2s delay is applied between requests to respect API rate limits.
+
+    Args:
+        api: Alpha Vantage API key
+        ticker: A single ticker string or list of ticker strings (default: "AAPL")
+        limit: Maximum number of news articles to fetch per ticker (default: 1000)
+        catalog: Unity Catalog name to read existing news data from (default: "prices_project_dev")
+
+    Returns:
+        Raw JSON dict when ticker is a string, or a Spark DataFrame when ticker is a list
+
+    Raises:
+        ValueError: If a list of tickers is provided but no data is returned for any of them
+        TypeError: If ticker is not a str or list
+
+    Examples:
+        get_alphavantage_news_data(api="key123", ticker="AAPL")
+        get_alphavantage_news_data(api="key123", ticker=["AAPL", "MSFT"], limit=500)
+    """
     import requests
     from pyspark.sql import SparkSession
     from pyspark.sql import functions as F
@@ -67,9 +66,8 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
         r = requests.get(url)
         print(f"  Response: {r}" )
         data = r.json()
-        #print(f"  Raw response for {ticker_str}: {data}")
         feed = data.get("feed", [])
-        #print(f"  Parsed feed for {ticker_str}: {feed}")
+
         return pd.DataFrame(feed)
 
     # --- Single ticker: fetch and return raw JSON (original behaviour) ---
@@ -161,80 +159,29 @@ def get_alphavantage_news_data(api, ticker="AAPL", limit=1000, catalog="prices_p
     else:
         raise TypeError(f"ticker must be a str or list, got {type(ticker).__name__}")
 
-  #### Will have to update the DLT pipeline to ingest this schema instead (filtered dee)
-"""
-def save_data_to_landing_zone(data, ticker="AAPL"):
-    from datetime import datetime
-    import os
-    import json
-    from pyspark.dbutils import DBUtils 
-    from pyspark.sql import SparkSession
 
-    spark = SparkSession.builder.getOrCreate() 
-    dbutils = DBUtils(spark)  # ← instantiate dbutils explicitly
-
-    fmt="%Y_%m_%d_%H_%M_%S"
-
-    current_datetime = datetime.now().strftime(fmt)
-
-    file_name = f"alphavantage_news_date_{current_datetime}"
-    volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
-    file_path = f"{volume_path}/{file_name}.json"
-
-    # ✅ Convert Spark DataFrame → Python list of dicts, then serialise
-    data_as_json = json.dumps(data.toJSON().collect())
-
-    dbutils.fs.put(file_path, data_as_json, overwrite=True)
-
-    # Create folder(s) if they don't exist
-    #os.makedirs(f"/Volumes/prices_project/landing/news_external_vol/{ticker}", exist_ok=True)
-    #os.makedirs(f"/Volumes/prices_project/landing/NEW_news_external_vol", exist_ok=True)
-
-    #with open(f"/Volumes/prices_project/landing/news_external_vol/{ticker}/{file_name}.json", "w") as f:
-    #with open(f"/Volumes/prices_project/landing/NEW_news_external_vol/{file_name}.json", "w") as f:
-    #    json.dump(data, f, indent=4)
-"""
-
-"""
-def save_data_to_landing_zone(data, ticker="AAPL"):
-    from datetime import datetime
-    import json
-    from pyspark.dbutils import DBUtils
-    from pyspark.sql import SparkSession, DataFrame
-
-    spark = SparkSession.builder.getOrCreate()
-    dbutils = DBUtils(spark)
-
-    fmt = "%Y_%m_%d_%H_%M_%S"
-    current_datetime = datetime.now().strftime(fmt)
-
-    file_name = f"alphavantage_news_date_{current_datetime}"
-    volume_path = "/Volumes/prices_project/landing/NEW_news_external_vol"
-    file_path = f"{volume_path}/{file_name}.json"
-
-    # Handle Spark DataFrame
-    if isinstance(data, DataFrame):
-        data_as_json = json.dumps(
-            [json.loads(row) for row in data.toJSON().collect()]
-        )
-
-    # Handle raw JSON dict (single ticker API response)
-    elif isinstance(data, dict):
-        data_as_json = json.dumps(data.get("feed", []))
-
-    # Handle already-parsed list of records
-    elif isinstance(data, list):
-        data_as_json = json.dumps(data)
-
-    else:
-        raise TypeError(f"Unsupported data type: {type(data).__name__}. Expected DataFrame, dict, or list.")
-
-    dbutils.fs.put(file_path, data_as_json, overwrite=True)
-    print(f"Saved to: {file_path}")
-"""
 
 
 def save_data_to_landing_zone(data, ticker="AAPL", catalog="prices_project_dev"):
+    """
+    Saves news data to a Unity Catalog volume in the landing zone as a JSON file.
+
+    Creates the target schema and volume if they do not already exist. Accepts a Spark
+    DataFrame, Pandas DataFrame, dict, or list and serialises it to JSON before writing.
+    The output filename includes a timestamp to avoid collisions between runs.
+
+    Args:
+        data: Data to save — Spark DataFrame, Pandas DataFrame, dict, or list
+        ticker: Ticker the data relates to, used for context logging (default: "AAPL")
+        catalog: Unity Catalog name containing the landing schema and volume (default: "prices_project_dev")
+
+    Raises:
+        TypeError: If data is not a supported type (Spark/Pandas DataFrame, dict, or list)
+
+    Examples:
+        save_data_to_landing_zone(raw_json, ticker="AAPL", catalog="prices_project_prod")
+        save_data_to_landing_zone(spark_df, ticker="MSFT")
+    """
     from datetime import datetime
     import json
     from pyspark.dbutils import DBUtils
@@ -251,8 +198,6 @@ def save_data_to_landing_zone(data, ticker="AAPL", catalog="prices_project_dev")
     file_path = f"{volume_path}/{file_name}.json"
 
     # --- Create catalog, schema, and volume if they don't exist ---
-    #print(f"Ensuring catalog '{catalog}' exists...")
-    #spark.sql(f"CREATE CATALOG IF NOT EXISTS `{catalog}`")
 
     print(f"Ensuring schema '{catalog}.{schema_name}' exists...")
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{catalog}`.`{schema_name}`")
