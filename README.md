@@ -2,6 +2,9 @@
 
 A Databricks project that ingests real-time stock market prices and financial news sentiment data, processes them through a medallion architecture (Bronze → Silver → Gold), and produces a presentation layer combining price movements with news data for surveillance and analysis.
 
+![Architecture diagram](docs/architecture.svg)
+
+
 ---
 
 ## Architecture Overview
